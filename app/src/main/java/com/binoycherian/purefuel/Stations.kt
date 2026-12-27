@@ -51,7 +51,7 @@ internal fun parseStations(input: InputStream, now: String): List<Station> {
                 "prix" -> {
                     val fuel = a.getValue("nom").orEmpty()
                     val value = a.getValue("valeur")?.replace(',', '.')?.toDoubleOrNull()
-                    if (fuel.isNotBlank() && value != null && value > 0) {
+                    if (fuel.isNotBlank() && value != null && value.isFinite() && value > 0) {
                         prices.add(FuelPrice(normalizeFuel(fuel), value, a.getValue("maj").orEmpty()))
                     }
                 }
@@ -79,7 +79,10 @@ internal fun parseStations(input: InputStream, now: String): List<Station> {
             when (qName) {
                 "adresse" -> address = text.toString().trim()
                 "ville" -> city = text.toString().trim()
-                "pdv" -> if (!closed && id.isNotBlank() && lat != 0.0 && lon != 0.0) {
+                "pdv" -> if (!closed && id.isNotBlank() &&
+                    lat in -90.0..90.0 && lon in -180.0..180.0 &&
+                    lat != 0.0 && lon != 0.0
+                ) {
                     result.add(Station(id, address, city, postcode, lat, lon, prices.toList(), outOfStock.toSet()))
                 }
             }
