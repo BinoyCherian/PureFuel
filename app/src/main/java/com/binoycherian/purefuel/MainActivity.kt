@@ -18,7 +18,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -80,7 +83,10 @@ class MainActivity : ComponentActivity() {
                     onRemoveVehicle = { removeSelectedVehicle() },
                     onSort = { sortBy = it },
                     onRadius = { radiusKm = it },
-                    onRefresh = { requestLocation() },
+                    onRefresh = {
+                        requestLocation()
+                        refreshFuelData()
+                    },
                     onOpenMap = { openMap(it) },
                     onOpenAbout = { showAbout = true }
                 )
@@ -95,6 +101,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        loadCacheAndRefresh()
     }
 
     override fun onStop() {
@@ -122,37 +129,77 @@ class MainActivity : ComponentActivity() {
     private var request = 0
 
     private fun refresh() {
-        val current = ++request
         loading = true
         status = "Getting your location…"
         finder.find(granted(Manifest.permission.ACCESS_FINE_LOCATION)) { found ->
+            loading = false
             if (found == null) {
-                loading = false
                 status = "Location is unavailable. Check that location services are enabled."
             } else {
                 location = found
-                downloadStations(current)
+                status = if (stations.isEmpty()) "Location found. Loading fuel prices…" else "Showing nearby official prices."
             }
         }
     }
 
-    private fun downloadStations(current: Int) {
-        status = "Downloading current station prices…"
+    private var feedLoading = false
+
+    /** Load the saved JSON snapshot, then refresh it when missing or older than 24 hours. */
+    private fun loadCacheAndRefresh() {
+        val cacheFile = File(filesDir, "stations-cache.json")
         thread {
-            val result = runCatching { fetchStations() }
+            val cached = runCatching {
+                if (cacheFile.exists()) StationCache.decode(cacheFile.readText()) else null
+            }.getOrElse {
+                cacheFile.delete()
+                null
+            }
             runOnUiThread {
-                // A newer search replaces this one.
-                if (current != request) return@runOnUiThread
-                loading = false
-                result.onSuccess {
-                    stations = it
-                    status = "${it.size} stations loaded · official instant feed"
-                }.onFailure {
-                    status = "Could not load official prices: ${it.message ?: "network error"}. Try again."
+                if (cached != null) {
+                    stations = cached.stations
+                    status = "Saved prices · updated ${formatDate(cached.fetchedAtMillis)}"
+                }
+                if (cached == null || StationCache.isStale(cached.fetchedAtMillis, System.currentTimeMillis())) {
+                    refreshFuelData()
                 }
             }
         }
     }
+
+    /** Fetch the official feed and atomically replace the on-device JSON cache. */
+    private fun refreshFuelData() {
+        if (feedLoading) return
+        feedLoading = true
+        if (stations.isEmpty()) status = "Downloading official fuel prices…"
+        val cacheFile = File(filesDir, "stations-cache.json")
+        thread {
+            val result = runCatching {
+                val freshStations = fetchStations()
+                require(freshStations.isNotEmpty()) { "The official feed contained no valid stations" }
+                val snapshot = StationCacheSnapshot(freshStations, System.currentTimeMillis())
+                val temporary = File(filesDir, "stations-cache.json.tmp")
+                temporary.writeText(StationCache.encode(snapshot), Charsets.UTF_8)
+                Files.move(temporary.toPath(), cacheFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                snapshot
+            }
+            runOnUiThread {
+                feedLoading = false
+                result.onSuccess { snapshot ->
+                    stations = snapshot.stations
+                    status = "Official prices updated · ${snapshot.stations.size} stations · ${formatDate(snapshot.fetchedAtMillis)}"
+                }.onFailure { error ->
+                    status = if (stations.isNotEmpty()) {
+                        "Update failed · showing saved prices"
+                    } else {
+                        "Could not load official prices: ${error.message ?: "network error"}. Try again."
+                    }
+                }
+            }
+        }
+    }
+
+    private fun formatDate(timestamp: Long): String =
+        SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault()).format(Date(timestamp))
 
     private fun fetchStations(): List<Station> {
         val connection = URL(FEED_URL).openConnection() as HttpURLConnection
