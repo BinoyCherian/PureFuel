@@ -34,7 +34,7 @@ Release builds are signed only when `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_P
 | Command | Covers |
 | --- | --- |
 | `./gradlew testDebugUnitTest` | Feed parsing, encoding, closures, shortages, sorting, radius |
-| `./gradlew connectedDebugAndroidTest` | Adding, switching and removing vehicles, saved selection, landscape, result sorting and radius, About |
+| `./gradlew connectedDebugAndroidTest` | Adding, switching and removing vehicles, saved selection, landscape, result sorting and radius, About, JSON cache round-trip and freshness |
 
 Real GPS reception, the permission dialog, the live feed and the map app still need checking on a phone.
 
@@ -49,7 +49,11 @@ https://www.prix-carburants.gouv.fr/rubrique/opendata/
 PureFuel downloads the official French government instant fuel-price feed:
 https://donnees.roulez-eco.fr/opendata/instantane
 
-The feed is a ZIP containing XML. The app reads station coordinates, prices, price update timestamps and reported stock-outs on-device. Prices are attributed to the station's declared update time; a feed download time is not presented as the price update time.
+The feed is a ZIP containing XML. On first launch, PureFuel downloads it directly from the government source, parses it on the phone and saves validated station data as a local JSON cache. No backend or third-party API is involved.
+
+On later launches, saved prices are available immediately. The app refreshes the cache automatically when it is missing or at least 24 hours old, and the Find nearby fuel action also requests a refresh. If the network is unavailable, the last valid cache remains available. A failed or empty download never replaces good cached data. The cache and its update timestamp stay in the app's private storage.
+
+The app reads station coordinates, prices, price update timestamps and reported stock-outs on-device. Prices are attributed to the station's declared update time; a feed download time is not presented as the price update time.
 
 The official dataset does not publish station brand/name, so PureFuel displays the city and address rather than inventing a brand.
 
