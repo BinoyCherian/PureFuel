@@ -35,6 +35,8 @@ The feed is a ZIP containing XML. The app reads station coordinates, prices, pri
 
 The official dataset does not publish station brand/name, so PureFuel displays the city and address rather than inventing a brand.
 
+Results can be sorted by price or distance within 5, 10, 20 or 50 km.
+
 ## Multiple vehicles
 
 Add separate vehicle profiles (car, motorcycle, van, truck or camper), assign each a fuel type, and tap a profile to switch. Profiles and the selected vehicle are stored locally on the device. Nearby results are recalculated for the selected vehicle's fuel type.
