@@ -12,13 +12,31 @@ PureFuel is being built to help drivers in France quickly compare nearby fuel pr
 - Location is requested only when the user asks to find nearby stations.
 - No invented fuel prices: prices must come from a public source and display their update time.
 
-## Current status
+## Features
 
-The first commit establishes the Android app foundation and a simple single-screen interface. Live station data and map navigation are not connected yet.
+- Nearby stations with official prices, sorted **Cheapest** or **Closest**
+- Search radius of 5, 10, 20 or 50 km
+- Several vehicle profiles, each with its own fuel; tap to switch
+- Station location opened in your map app
+- Portrait and landscape layouts
 
 ## Build
 
-Open this repository in Android Studio and sync the Gradle project. The project uses Kotlin and Jetpack Compose.
+```sh
+./gradlew assembleDebug            # debug APK
+./gradlew assembleRelease bundleRelease
+```
+
+Release builds are signed only when `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` are all set. In GitHub Actions, add `ANDROID_KEYSTORE_BASE64` plus the last three as repository secrets.
+
+## Tests
+
+| Command | Covers |
+| --- | --- |
+| `./gradlew testDebugUnitTest` | Feed parsing, encoding, closures, shortages, sorting, radius |
+| `./gradlew connectedDebugAndroidTest` | Adding, switching and removing vehicles, saved selection, landscape, result sorting and radius, About |
+
+Real GPS reception, the permission dialog, the live feed and the map app still need checking on a phone.
 
 ## Data source
 
