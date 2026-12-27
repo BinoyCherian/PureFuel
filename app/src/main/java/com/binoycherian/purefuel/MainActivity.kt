@@ -126,8 +126,6 @@ class MainActivity : ComponentActivity() {
         ))
     }
 
-    private var request = 0
-
     private fun refresh() {
         loading = true
         status = "Getting your location…"
