@@ -1,0 +1,132 @@
+package com.binoycherian.purefuel
+
+import org.xml.sax.Attributes
+import org.xml.sax.helpers.DefaultHandler
+import java.io.InputStream
+import javax.xml.parsers.SAXParserFactory
+import kotlin.math.*
+
+internal data class FuelPrice(val fuel: String, val value: Double, val updated: String)
+
+internal data class Station(
+    val id: String, val address: String, val city: String, val postcode: String,
+    val lat: Double, val lon: Double, val prices: List<FuelPrice>, val outOfStock: Set<String>
+)
+
+internal data class NearbyStation(val station: Station, val price: FuelPrice, val km: Double)
+
+internal enum class SortBy { PRICE, DISTANCE }
+
+/**
+ * Reads the official instant feed. The XML declares its own encoding (ISO-8859-1),
+ * so it is read from bytes and never decoded with a fixed charset.
+ *
+ * [now] uses the feed's format, "yyyy-MM-ddTHH:mm:ss", in French local time.
+ */
+internal fun parseStations(input: InputStream, now: String): List<Station> {
+    val result = mutableListOf<Station>()
+    val handler = object : DefaultHandler() {
+        private var id = ""
+        private var lat = 0.0
+        private var lon = 0.0
+        private var postcode = ""
+        private var address = ""
+        private var city = ""
+        private var closed = false
+        private val prices = mutableListOf<FuelPrice>()
+        private val outOfStock = mutableSetOf<String>()
+        private val text = StringBuilder()
+
+        override fun startElement(uri: String?, localName: String?, qName: String?, a: Attributes) {
+            text.setLength(0)
+            when (qName) {
+                "pdv" -> {
+                    id = a.getValue("id").orEmpty()
+                    lat = (a.getValue("latitude")?.toDoubleOrNull() ?: 0.0) / 100000.0
+                    lon = (a.getValue("longitude")?.toDoubleOrNull() ?: 0.0) / 100000.0
+                    postcode = a.getValue("cp").orEmpty()
+                    address = ""; city = ""; closed = false
+                    prices.clear(); outOfStock.clear()
+                }
+                "prix" -> {
+                    val fuel = a.getValue("nom").orEmpty()
+                    val value = a.getValue("valeur")?.replace(',', '.')?.toDoubleOrNull()
+                    if (fuel.isNotBlank() && value != null && value > 0) {
+                        prices.add(FuelPrice(normalizeFuel(fuel), value, a.getValue("maj").orEmpty()))
+                    }
+                }
+                // "D" is a permanent closure, "T" a temporary one. Empty tags mean nothing.
+                "fermeture" -> {
+                    val type = a.getValue("type").orEmpty()
+                    if (type == "D" || (type == "T" && isOngoing(a.getValue("debut"), a.getValue("fin"), now))) {
+                        closed = true
+                    }
+                }
+                "rupture" -> {
+                    val fuel = a.getValue("nom").orEmpty()
+                    if (fuel.isNotBlank() && isOngoing(a.getValue("debut"), a.getValue("fin"), now)) {
+                        outOfStock.add(normalizeFuel(fuel))
+                    }
+                }
+            }
+        }
+
+        override fun characters(ch: CharArray, start: Int, length: Int) {
+            text.append(ch, start, length)
+        }
+
+        override fun endElement(uri: String?, localName: String?, qName: String?) {
+            when (qName) {
+                "adresse" -> address = text.toString().trim()
+                "ville" -> city = text.toString().trim()
+                "pdv" -> if (!closed && id.isNotBlank() && lat != 0.0 && lon != 0.0) {
+                    result.add(Station(id, address, city, postcode, lat, lon, prices.toList(), outOfStock.toSet()))
+                }
+            }
+        }
+    }
+    SAXParserFactory.newInstance().newSAXParser().parse(input, handler)
+    return result
+}
+
+private fun isOngoing(start: String?, end: String?, now: String): Boolean {
+    fun clean(value: String?) = value.orEmpty().trim().replace(' ', 'T')
+    val from = clean(start)
+    val to = clean(end)
+    return (from.isEmpty() || from <= now) && (to.isEmpty() || to > now)
+}
+
+internal fun normalizeFuel(raw: String): String = when (raw.trim().lowercase()) {
+    "gazole", "gazole (b7)", "diesel" -> "Gazole"
+    "sp95-e10", "e10" -> "SP95-E10"
+    "sp98" -> "SP98"
+    "sp95" -> "SP95"
+    "e85" -> "E85"
+    "gplc", "gpl" -> "GPLc"
+    else -> raw.trim()
+}
+
+internal fun nearbyStations(
+    stations: List<Station>, lat: Double, lon: Double, fuel: String,
+    radiusKm: Int, sortBy: SortBy, limit: Int = 30
+): List<NearbyStation> {
+    val inRange = stations.mapNotNull { station ->
+        val price = station.prices.firstOrNull { it.fuel == fuel }
+        if (price == null || fuel in station.outOfStock) return@mapNotNull null
+        val km = distanceKm(lat, lon, station.lat, station.lon)
+        if (km > radiusKm) null else NearbyStation(station, price, km)
+    }
+    val order = when (sortBy) {
+        SortBy.PRICE -> compareBy<NearbyStation>({ it.price.value }, { it.km })
+        SortBy.DISTANCE -> compareBy<NearbyStation>({ it.km }, { it.price.value })
+    }
+    return inRange.sortedWith(order).take(limit)
+}
+
+internal fun distanceKm(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double {
+    val dLat = Math.toRadians(bLat - aLat)
+    val dLon = Math.toRadians(bLon - aLon)
+    val a = sin(dLat / 2).pow(2) +
+        cos(Math.toRadians(aLat)) * cos(Math.toRadians(bLat)) * sin(dLon / 2).pow(2)
+    return 6371.0 * 2 * atan2(sqrt(a), sqrt(1 - a))
+}
