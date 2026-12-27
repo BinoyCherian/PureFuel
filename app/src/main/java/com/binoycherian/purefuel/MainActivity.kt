@@ -257,7 +257,7 @@ class MainActivity : ComponentActivity() {
         var id = ""; var lat = 0.0; var lon = 0.0; var cp = ""; var address = ""; var city = ""
         val prices = mutableListOf<FuelPrice>()
         val ruptures = mutableSetOf<String>()
-        var insideStation = false
+        var insideStation = false; var closed = false
         var event = parser.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
@@ -268,7 +268,7 @@ class MainActivity : ComponentActivity() {
                         lat = (parser.getAttributeValue(null, "latitude")?.toDoubleOrNull() ?: 0.0) / 100000.0
                         lon = (parser.getAttributeValue(null, "longitude")?.toDoubleOrNull() ?: 0.0) / 100000.0
                         cp = parser.getAttributeValue(null, "cp") ?: ""
-                        address = ""; city = ""; prices.clear(); ruptures.clear()
+                        address = ""; city = ""; prices.clear(); ruptures.clear(); closed = false
                     }
                     "prix" -> if (insideStation) {
                         val fuel = parser.getAttributeValue(null, "nom") ?: ""
@@ -276,6 +276,7 @@ class MainActivity : ComponentActivity() {
                         val updated = parser.getAttributeValue(null, "maj") ?: ""
                         if (fuel.isNotBlank() && value != null && value > 0) prices.add(FuelPrice(normalizeFuel(fuel), value, updated))
                     }
+                    "fermeture" -> if (insideStation) closed = true
                     "rupture" -> if (insideStation) {
                         (parser.getAttributeValue(null, "fuel") ?: parser.getAttributeValue(null, "nom"))?.let { ruptures.add(normalizeFuel(it)) }
                     }
@@ -283,7 +284,7 @@ class MainActivity : ComponentActivity() {
                     "ville" -> if (insideStation) city = parser.nextText().trim()
                 }
                 XmlPullParser.END_TAG -> if (parser.name.equals("pdv", true)) {
-                    if (id.isNotBlank() && lat != 0.0 && lon != 0.0) result.add(
+                    if (!closed && id.isNotBlank() && lat != 0.0 && lon != 0.0) result.add(
                         Station(id, address, city, cp, lat, lon, prices.toList(), ruptures.toSet())
                     )
                     insideStation = false
