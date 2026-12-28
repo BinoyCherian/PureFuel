@@ -76,8 +76,6 @@ internal fun HomeScreen(
     listState: LazyListState = rememberLazyListState()
 ) {
     val vehicle = vehicles.getOrNull(selected) ?: vehicles.first()
-    val largeText = LocalDensity.current.fontScale > 1.3f
-
     @Composable
     fun Header() {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -194,34 +192,39 @@ internal fun HomeScreen(
     Surface(Modifier.fillMaxSize(), color = Night) {
         BoxWithConstraints(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 18.dp, vertical = 12.dp)
+                .padding(horizontal = 18.dp, vertical = 10.dp)
         ) {
             if (maxWidth > maxHeight) {
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(
-                        Modifier.weight(0.85f).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        Modifier.weight(0.85f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) { Header(); Garage(); SearchAction() }
-                    LazyColumn(
-                        Modifier.weight(1.15f).fillMaxHeight().testTag("results"),
-                        state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        item(key = "map-preview") { MapPreview(here, nearby, onShowMap) }
-                        item(key = "results") { Results() }
-                        item(key = "footer") { Footer() }
+                    Column(Modifier.weight(1.15f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MapPreview(here, nearby, onShowMap, mapHeight = 145)
+                        LazyColumn(
+                            Modifier.weight(1f).fillMaxWidth().testTag("results"),
+                            state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            item(key = "results") { Results() }
+                            item(key = "footer") { Footer() }
+                        }
                     }
                 }
             } else {
-                LazyColumn(
-                    Modifier.fillMaxSize().testTag("results"),
-                    state = listState, verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    item(key = "header") { Header() }
-                    item(key = "garage") { Garage() }
-                    item(key = "action") { SearchAction() }
-                    item(key = "map-preview") { MapPreview(here, nearby, onShowMap) }
-                    item(key = "results") { Results() }
-                    item(key = "footer") { Footer() }
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Header()
+                    Garage()
+                    SearchAction()
+                    // The map stays pinned while the station list below it scrolls.
+                    MapPreview(here, nearby, onShowMap, mapHeight = 190)
+                    LazyColumn(
+                        Modifier.weight(1f).fillMaxWidth().testTag("results"),
+                        state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        item(key = "results") { Results() }
+                        item(key = "footer") { Footer() }
+                    }
                 }
             }
         }
