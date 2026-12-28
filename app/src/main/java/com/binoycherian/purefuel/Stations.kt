@@ -1,8 +1,10 @@
 package com.binoycherian.purefuel
 
 import org.xml.sax.Attributes
+import org.xml.sax.InputSource
 import org.xml.sax.helpers.DefaultHandler
 import java.io.InputStream
+import java.io.StringReader
 import java.net.URLEncoder
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -41,6 +43,9 @@ internal fun parseStations(input: InputStream, now: String): List<Station> {
         private val prices = mutableListOf<FuelPrice>()
         private val outOfStock = mutableSetOf<String>()
         private val text = StringBuilder()
+
+        // Never fetch anything the XML points to.
+        override fun resolveEntity(publicId: String?, systemId: String?) = InputSource(StringReader(""))
 
         override fun startElement(uri: String?, localName: String?, qName: String?, a: Attributes) {
             text.setLength(0)
@@ -93,7 +98,19 @@ internal fun parseStations(input: InputStream, now: String): List<Station> {
             }
         }
     }
-    SAXParserFactory.newInstance().newSAXParser().parse(input, handler)
+    val factory = SAXParserFactory.newInstance()
+    factory.setFeature("http://xml.org/sax/features/external-general-entities", false)
+    factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+    // Android's parser does not know these two names and throws.
+    try {
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+    } catch (_: Exception) {
+    }
+    try {
+        factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
+    } catch (_: Exception) {
+    }
+    factory.newSAXParser().parse(input, handler)
     return result
 }
 

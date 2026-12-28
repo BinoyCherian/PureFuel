@@ -28,6 +28,15 @@ class StationsTest {
         NOW
     )
 
+    @Test fun neverReadsExternalEntities() {
+        val secret = java.io.File.createTempFile("secret", ".txt").apply { writeText("SECRET"); deleteOnExit() }
+        val xml = """<?xml version="1.0"?><!DOCTYPE pdv_liste [<!ENTITY x SYSTEM "${secret.toURI()}">]>
+            <pdv_liste><pdv id="1" latitude="4885000" longitude="235000"><ville>&x;</ville></pdv></pdv_liste>"""
+        val result = runCatching { parseStations(xml.byteInputStream(), NOW) }
+        // Rejecting the document and leaving the entity empty are both safe.
+        assertTrue(result.getOrNull().orEmpty().none { "SECRET" in it.city })
+    }
+
     @Test fun readsAccentsAndCoordinates() {
         val station = parse(station("1")).single()
         assertEquals("Évry", station.city)
