@@ -110,8 +110,25 @@ internal fun parseStations(input: InputStream, now: String): List<Station> {
         factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
     } catch (_: Exception) {
     }
-    factory.newSAXParser().parse(input, handler)
+    factory.newSAXParser().parse(withDeclaredEncoding(input), handler)
     return result
+}
+
+// Android's parser assumes UTF-8 unless told otherwise, even when the XML declares its encoding.
+private fun withDeclaredEncoding(input: InputStream): InputSource {
+    val buffered = input.buffered()
+    buffered.mark(200)
+    val head = ByteArray(200)
+    var size = 0
+    while (size < head.size) {
+        val read = buffered.read(head, size, head.size - size)
+        if (read < 0) break
+        size += read
+    }
+    buffered.reset()
+    val declared = Regex("""<\?xml[^>]*encoding=["']([A-Za-z0-9._-]+)["']""")
+        .find(String(head, 0, size, Charsets.ISO_8859_1))
+    return InputSource(buffered).apply { encoding = declared?.groupValues?.get(1) ?: "UTF-8" }
 }
 
 private fun isOngoing(start: String?, end: String?, now: String): Boolean {
