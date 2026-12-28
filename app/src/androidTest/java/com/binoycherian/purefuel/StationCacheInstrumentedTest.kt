@@ -24,7 +24,10 @@ class StationCacheInstrumentedTest {
                         FuelPrice("Gazole", 1.729, "2026-12-28 08:00:00"),
                         FuelPrice("SP95-E10", 1.689, "2026-12-28 08:05:00")
                     ),
-                    outOfStock = setOf("SP98")
+                    outOfStock = setOf("SP98"),
+                    osmName = "Station Paris",
+                    osmBrand = "Example",
+                    osmOperator = "Example operator"
                 )
             ),
             fetchedAtMillis = 1_798_450_000_000L
