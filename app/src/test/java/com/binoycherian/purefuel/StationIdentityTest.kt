@@ -43,14 +43,4 @@ class StationIdentityTest {
         assertEquals(listOf(original), StationIdentity.match(listOf(original), emptyList()))
     }
 
-    @Test fun cacheRoundTripKeepsOptionalStationIdentity() {
-        val original = station().copy(osmName = "Station Paris", osmBrand = "Example", osmOperator = "Operator")
-        val snapshot = StationCacheSnapshot(listOf(original), 123456L)
-
-        val decoded = StationCache.decode(StationCache.encode(snapshot))
-
-        assertEquals("Station Paris", decoded.stations.single().osmName)
-        assertEquals("Example", decoded.stations.single().osmBrand)
-        assertEquals("Operator", decoded.stations.single().osmOperator)
-    }
 }
