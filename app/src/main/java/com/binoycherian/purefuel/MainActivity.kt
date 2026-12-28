@@ -164,38 +164,41 @@ class MainActivity : ComponentActivity() {
         val listState = rememberLazyListState()
 
         BackHandler(enabled = model.page != Page.HOME) { model.page = Page.HOME }
-        when (model.page) {
-            Page.ABOUT -> AboutScreen(onBack = { model.page = Page.HOME })
-            Page.MAP -> MapScreen(
-                here = here, items = nearby, fuel = vehicle.fuel,
-                onBack = { model.page = Page.HOME }, onDirections = { openMap(it) }
-            )
-            Page.HOME -> HomeScreen(
-                vehicles = model.garage.vehicles,
-                selected = model.garage.selected,
-                nearby = nearby,
-                here = here,
-                hasStations = here != null && search.stations.isNotEmpty(),
-                outsideFrance = outsideFrance,
-                loading = search.loading,
-                updating = search.updating,
-                status = statusText(search.status),
-                problem = search.problem,
-                sortBy = sortBy,
-                radiusKm = model.radiusKm,
-                onSelect = { model.change(model.garage.select(it)) },
-                onAddVehicle = { editing = false },
-                onEditVehicle = { editing = true },
-                onRemoveVehicle = { removing = true },
-                onSort = { model.sortBy = it },
-                onRadius = { model.radiusKm = it },
-                onRefresh = { requestSearch() },
-                onFixProblem = { openSettings(search.problem) },
-                onShowMap = { model.page = Page.MAP },
-                onOpenMap = { openMap(it) },
-                onOpenAbout = { model.page = Page.ABOUT },
-                listState = listState
-            )
+        val mapHost = rememberMapHost()
+        CompositionLocalProvider(LocalMapHost provides mapHost) {
+            when (model.page) {
+                Page.ABOUT -> AboutScreen(onBack = { model.page = Page.HOME })
+                Page.MAP -> MapScreen(
+                    here = here, items = nearby, fuel = vehicle.fuel,
+                    onBack = { model.page = Page.HOME }, onDirections = { openMap(it) }
+                )
+                Page.HOME -> HomeScreen(
+                    vehicles = model.garage.vehicles,
+                    selected = model.garage.selected,
+                    nearby = nearby,
+                    here = here,
+                    hasStations = here != null && search.stations.isNotEmpty(),
+                    outsideFrance = outsideFrance,
+                    loading = search.loading,
+                    updating = search.updating,
+                    status = statusText(search.status),
+                    problem = search.problem,
+                    sortBy = sortBy,
+                    radiusKm = model.radiusKm,
+                    onSelect = { model.change(model.garage.select(it)) },
+                    onAddVehicle = { editing = false },
+                    onEditVehicle = { editing = true },
+                    onRemoveVehicle = { removing = true },
+                    onSort = { model.sortBy = it },
+                    onRadius = { model.radiusKm = it },
+                    onRefresh = { requestSearch() },
+                    onFixProblem = { openSettings(search.problem) },
+                    onShowMap = { model.page = Page.MAP },
+                    onOpenMap = { openMap(it) },
+                    onOpenAbout = { model.page = Page.ABOUT },
+                    listState = listState
+                )
+            }
         }
         editing?.let { edit ->
             VehicleDialog(
