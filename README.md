@@ -40,6 +40,8 @@ Release builds are signed only when `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_P
 
 Real GPS reception, the permission dialog, the live feed and the map app still need checking on a phone.
 
+Emulator tests run in GitHub Actions on Android 14 to 17 (API 34 to 37).
+
 ## Data source
 
 The intended source for French fuel prices is the official French government open-data publication:
