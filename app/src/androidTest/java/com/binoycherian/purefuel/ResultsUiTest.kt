@@ -90,6 +90,21 @@ class ResultsUiTest {
     }
 
     @Test
+    fun mapStaysVisibleWhileStationResultsScroll() {
+        val many = (1..35).map { station("Town$it", 48.85 + it * 0.0001, 1.5 + it * 0.001) }
+        show(data = many)
+        compose.onNodeWithTag("results").performScrollToNode(hasText("Town25"))
+        compose.onNodeWithText("Your nearby map").assertIsDisplayed()
+    }
+
+    @Test
+    fun stationCardShowsOsmBrandAndFuelPumpIcon() {
+        show(data = listOf(stations.first().copy(osmBrand = "TotalEnergies")))
+        compose.onNodeWithText("TotalEnergies").assertExists()
+        compose.onNodeWithContentDescription("Fuel station").assertExists()
+    }
+
+    @Test
     fun sortingChangesTheOrder() {
         show()
         assertTrue(top("Cheapville") < top("Neartown"))
