@@ -45,6 +45,49 @@ private const val STYLE_URL = "https://tiles.openfreemap.org/styles/dark"
 private const val OFFLINE_STYLE =
     """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#0d1310"}}]}"""
 
+/**
+ * Compact map that stays in the home results flow. The full-screen map remains available
+ * for exploring and tapping markers.
+ */
+@Composable
+internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("MAP", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+            TextButton(onClick = onExpand, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                Text("Expand map", color = Green, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Box(
+            Modifier.fillMaxWidth().height(238.dp).background(Panel, RoundedCornerShape(20.dp))
+        ) {
+            if (here != null) {
+                StationMap(here, items, Modifier.fillMaxSize()) { }
+                if (items.isEmpty()) {
+                    Text(
+                        "No matching stations in this area yet",
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)
+                            .background(Panel.copy(alpha = 0.94f), RoundedCornerShape(12.dp)).padding(10.dp),
+                        color = Muted, fontSize = 12.sp
+                    )
+                }
+            } else {
+                Column(
+                    Modifier.align(Alignment.Center).padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(painterResource(R.drawable.ic_fuel_station), contentDescription = null,
+                        tint = Green, modifier = Modifier.size(30.dp))
+                    Text("Your nearby map", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Find fuel to show stations around you.", color = Muted, fontSize = 12.sp)
+                }
+            }
+        }
+        Attribution()
+    }
+}
+
 /** Stations around the user. Tap a marker for its price and directions. */
 @Composable
 internal fun MapScreen(
@@ -95,7 +138,7 @@ internal fun MapScreen(
 }
 
 @Composable
-private fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifier, onSelect: (String?) -> Unit) {
+internal fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifier, onSelect: (String?) -> Unit) {
     val context = LocalContext.current
     val select by rememberUpdatedState(onSelect)
     val mapView = remember {
