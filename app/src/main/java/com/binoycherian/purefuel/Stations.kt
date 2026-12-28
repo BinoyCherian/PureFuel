@@ -187,12 +187,11 @@ internal fun distanceKm(aLat: Double, aLon: Double, bLat: Double, bLon: Double):
 internal const val OLD_PRICE_DAYS = 7L
 
 private val FEED_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.US)
-private val SHOWN_DATE = DateTimeFormatter.ofPattern("d MMM · HH:mm", Locale.UK)
-
 private fun priceTime(updated: String): LocalDateTime? =
     runCatching { LocalDateTime.parse(updated.trim().replace('T', ' '), FEED_DATE) }.getOrNull()
 
-internal fun formatUpdated(updated: String): String = priceTime(updated)?.format(SHOWN_DATE) ?: updated
+internal fun formatUpdated(updated: String): String =
+    priceTime(updated)?.format(DateTimeFormatter.ofPattern("d MMM · HH:mm", Locale.getDefault())) ?: updated
 
 /** Whole days since the price was declared, or null when the date cannot be read. */
 internal fun priceAgeDays(updated: String, now: LocalDateTime): Long? =

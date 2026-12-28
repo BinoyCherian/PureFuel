@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,9 +56,9 @@ private const val OFFLINE_STYLE =
 internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> Unit, mapHeight: Int = 220) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("MAP", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+            Text(stringResource(R.string.map_title), color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             TextButton(onClick = onExpand, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                Text("Expand map", color = Green, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.map_expand), color = Green, fontWeight = FontWeight.SemiBold)
             }
         }
         Box(
@@ -66,7 +68,7 @@ internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> 
                 StationMap(here, items, Modifier.fillMaxSize()) { }
                 if (items.isEmpty()) {
                     Text(
-                        "No matching stations in this area yet",
+                        stringResource(R.string.map_no_matches),
                         modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)
                             .background(Panel.copy(alpha = 0.94f), RoundedCornerShape(12.dp)).padding(10.dp),
                         color = Muted, fontSize = 12.sp
@@ -80,8 +82,8 @@ internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> 
                 ) {
                     Icon(painterResource(R.drawable.ic_fuel_station), contentDescription = null,
                         tint = Green, modifier = Modifier.size(30.dp))
-                    Text("Your nearby map", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Text("Find fuel to show stations around you.", color = Muted, fontSize = 12.sp)
+                    Text(stringResource(R.string.map_nearby_title), color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.map_find_hint), color = Muted, fontSize = 12.sp)
                 }
             }
         }
@@ -109,7 +111,7 @@ internal fun MapScreen(
                     StationMap(currentHere, currentItems, Modifier.matchParentSize()) { selectedId = it }
                     IconButton(onClick = { currentOnBack() }, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
                         .size(52.dp).background(Panel, CircleShape)) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                   }
                 }
@@ -119,8 +121,8 @@ internal fun MapScreen(
                     modifier.background(Panel, RoundedCornerShape(24.dp)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("${items.size} stations · $fuel", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    if (selected == null) Text("Tap a marker to see the station.", fontSize = 15.sp)
+                    Text(pluralStringResource(R.plurals.station_count, items.size, items.size, fuel), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    if (selected == null) Text(stringResource(R.string.tap_marker), fontSize = 15.sp)
                     else {
                         StationCard(selected, onDirections)
                     }

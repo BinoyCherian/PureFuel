@@ -12,8 +12,8 @@ import java.util.zip.ZipInputStream
 
 private const val FEED_URL = "https://donnees.roulez-eco.fr/opendata/instantane"
 
-/** A failure with a message that can be shown as it is. */
-internal class FeedException(message: String) : IOException(message)
+/** A failure that the screen can explain. */
+internal class FeedException(val status: Status) : IOException(status.toString())
 
 internal fun franceNow(): LocalDateTime = LocalDateTime.now(ZoneId.of("Europe/Paris"))
 
@@ -21,14 +21,14 @@ internal fun readFeedZip(input: InputStream, now: LocalDateTime): List<Station> 
     ZipInputStream(input).use { zip ->
         var entry = zip.nextEntry
         while (entry != null && !entry.name.endsWith(".xml", true)) entry = zip.nextEntry
-        if (entry == null) throw FeedException("The official price file was empty. Try again later.")
+        if (entry == null) throw FeedException(Status.EmptyFile)
         val stations = parseStations(zip, now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss", Locale.US)))
-        if (stations.isEmpty()) throw FeedException("The official price file had no stations. Try again later.")
+        if (stations.isEmpty()) throw FeedException(Status.NoStations)
         stations
     }
 
 internal fun checkStatus(code: Int) {
-    if (code !in 200..299) throw FeedException("The government price service is unavailable ($code). Try again later.")
+    if (code !in 200..299) throw FeedException(Status.Unavailable(code))
 }
 
 internal fun fetchStations(): List<Station> {

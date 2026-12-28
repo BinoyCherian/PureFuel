@@ -30,7 +30,10 @@ internal enum class Page { HOME, MAP, ABOUT }
 
 /** Keeps results and choices when Android recreates the screen. */
 internal class PureFuelModel(application: Application) : AndroidViewModel(application) {
-    private val store = VehicleStore(application.getSharedPreferences("purefuel", Context.MODE_PRIVATE))
+    private val store = VehicleStore(
+        application.getSharedPreferences("purefuel", Context.MODE_PRIVATE),
+        Garage().let { it.replaceCurrent(it.current.copy(name = application.getString(R.string.default_vehicle))) }
+    )
     private val worker = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
     private val identityStore = FileSnapshotStore(application.filesDir)
@@ -59,10 +62,8 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
         store.save(next)
     }
 
-    /** Enrich nearby official stations once per approximate search area and feed snapshot. */
     fun enrichIdentities(fix: Fix?, stations: List<Station>, fetchedAtMillis: Long) {
         if (fix == null || stations.isEmpty()) return
-        // Round the lookup centre to roughly 1 km before sending it to the community OSM service.
         val lat = kotlin.math.round(fix.lat * 100.0) / 100.0
         val lon = kotlin.math.round(fix.lon * 100.0) / 100.0
         val key = "${lat},${lon}"
@@ -70,7 +71,6 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
         val previousKey = identityPreferences.getString("identity_lookup_key", null)
         val previousAt = identityPreferences.getLong("identity_lookup_at", 0L)
         if (identityLookupInFlight == key) return
-        // Respect the public Overpass service: at most one lookup per approximate area per 12 hours.
         if (previousKey == key && now >= previousAt && now - previousAt < 12L * 60L * 60L * 1000L) return
         identityLookupInFlight = key
         worker.execute {
@@ -78,8 +78,7 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
             handler.post {
                 identityLookupInFlight = null
                 result.onSuccess { enriched ->
-                    identityPreferences.edit().putString("identity_lookup_key", key)
-                        .putLong("identity_lookup_at", now).apply()
+                    identityPreferences.edit().putString("identity_lookup_key", key).putLong("identity_lookup_at", now).apply()
                     if (enriched != stations) {
                         runCatching { identityStore.save(StationCacheSnapshot(enriched, fetchedAtMillis)) }
                         if (search.fetchedAtMillis == fetchedAtMillis) search = search.copy(stations = enriched)
@@ -157,7 +156,7 @@ class MainActivity : ComponentActivity() {
                 outsideFrance = outsideFrance,
                 loading = search.loading,
                 updating = search.updating,
-                status = search.status,
+                status = statusText(search.status),
                 problem = search.problem,
                 sortBy = sortBy,
                 radiusKm = model.radiusKm,
@@ -219,6 +218,6 @@ class MainActivity : ComponentActivity() {
 
     private fun openMap(station: Station) {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(mapUri(station)))) }
-            .onFailure { Toast.makeText(this, "No map app is installed", Toast.LENGTH_LONG).show() }
+            .onFailure { Toast.makeText(this, R.string.no_map_app, Toast.LENGTH_LONG).show() }
     }
 }

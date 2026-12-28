@@ -23,6 +23,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -55,6 +57,17 @@ private val fuelTypes = listOf("Gazole", "SP95-E10", "SP98", "SP95", "E85", "GPL
 private val vehicleTypes = listOf("Car", "Motorcycle", "Van", "Truck", "Camper")
 private val radiusChoices = listOf(5, 10, 20, 50)
 
+/** Vehicle types are saved in English; only their names on screen are translated. */
+@Composable
+private fun typeName(type: String): String = when (type) {
+    "Car" -> stringResource(R.string.type_car)
+    "Motorcycle" -> stringResource(R.string.type_motorcycle)
+    "Van" -> stringResource(R.string.type_van)
+    "Truck" -> stringResource(R.string.type_truck)
+    "Camper" -> stringResource(R.string.type_camper)
+    else -> type
+}
+
 private fun price(value: Double) = String.format(Locale.FRANCE, "%.3f €", value)
 private fun money(value: Double) = String.format(Locale.FRANCE, "%.2f €", value)
 
@@ -86,13 +99,13 @@ internal fun HomeScreen(
                 Text("PURE", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 Text("FUEL", color = Green, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             }
-            TextButton(onClick = onOpenAbout) { Text("About", color = Muted) }
+            TextButton(onClick = onOpenAbout) { Text(stringResource(R.string.about), color = Muted) }
             Button(
                 onClick = onAddVehicle,
                 shape = RoundedCornerShape(14.dp),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Green)
-            ) { Text("+ Vehicle", fontWeight = FontWeight.SemiBold) }
+            ) { Text(stringResource(R.string.add_vehicle_button), fontWeight = FontWeight.SemiBold) }
         }
     }
 
@@ -100,13 +113,13 @@ internal fun HomeScreen(
     fun Garage() {
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("YOUR VEHICLE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Text(stringResource(R.string.home_vehicle_label), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onEditVehicle, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                    Text("Edit", color = Green, fontSize = 12.sp)
+                    Text(stringResource(R.string.edit), color = Green, fontSize = 12.sp)
                 }
                 if (vehicles.size > 1) TextButton(onClick = onRemoveVehicle, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                    Text("Remove", color = Muted, fontSize = 12.sp)
+                    Text(stringResource(R.string.remove), color = Muted, fontSize = 12.sp)
                 }
             }
             Row(
@@ -127,7 +140,7 @@ internal fun HomeScreen(
                         Column(Modifier.widthIn(min = 116.dp).padding(horizontal = 13.dp, vertical = 9.dp)) {
                             Text(item.name, color = if (active) Green else Color.White,
                                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            Text("${item.type} · ${item.fuel}", color = Muted, fontSize = 10.sp, maxLines = 1)
+                            Text("${typeName(item.type)} · ${item.fuel}", color = Muted, fontSize = 10.sp, maxLines = 1)
                         }
                     }
                 }
@@ -146,7 +159,7 @@ internal fun HomeScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Night)
                 ) {
                     Text(
-                        if (loading) "FINDING NEARBY FUEL…" else "FIND NEARBY FUEL",
+                        if (loading) stringResource(R.string.searching) else stringResource(R.string.find_fuel),
                         fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
                         textAlign = TextAlign.Center
                     )
@@ -154,7 +167,7 @@ internal fun HomeScreen(
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Prices nearby", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.home_prices_nearby), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text(status, color = if (problem == Problem.NONE) Muted else Amber,
                             fontSize = 11.sp, maxLines = 2)
                     }
@@ -164,14 +177,14 @@ internal fun HomeScreen(
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Green)
                     ) {
-                        Text(if (loading) "Updating…" else "Refresh", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        Text(if (loading) stringResource(R.string.home_updating) else stringResource(R.string.home_refresh_button), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                     }
                 }
             }
             if (loading || updating) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("progress"), color = Green)
             if (problem == Problem.PERMISSION_DENIED || problem == Problem.LOCATION_OFF) {
                 OutlinedButton(onClick = onFixProblem, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
-                    Text("Open settings", color = Amber)
+                    Text(stringResource(R.string.open_settings), color = Amber)
                 }
             }
         }
@@ -181,35 +194,35 @@ internal fun HomeScreen(
     fun Results() {
         if (!hasStations) return
         if (outsideFrance) {
-            Text("No stations near you. PureFuel currently covers France.", color = Amber, fontSize = 13.sp)
+            Text(stringResource(R.string.outside_france), color = Amber, fontSize = 13.sp)
             return
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("NEARBY STATIONS", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                Text("${nearby.size} found", color = Muted, fontSize = 11.sp)
+                Text(stringResource(R.string.home_nearby_stations), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text(stringResource(R.string.home_found_count, nearby.size), color = Muted, fontSize = 11.sp)
             }
             val canCompareCost = vehicle.consumption != null && vehicle.fillLitres != null
-            val sorts = listOfNotNull("Cheapest", "Closest", "Best value".takeIf { canCompareCost })
+            val sorts = listOfNotNull(stringResource(R.string.sort_cheapest), stringResource(R.string.sort_closest), stringResource(R.string.sort_best).takeIf { canCompareCost })
             Chips(sorts, sortBy.ordinal) { onSort(SortBy.entries[it]) }
-            Chips(radiusChoices.map { "$it km" }, radiusChoices.indexOf(radiusKm)) { onRadius(radiusChoices[it]) }
+            Chips(radiusChoices.map { stringResource(R.string.radius, it) }, radiusChoices.indexOf(radiusKm)) { onRadius(radiusChoices[it]) }
             if (!canCompareCost) Text(
-                "Add consumption and usual fill in Edit to compare total trip cost.",
+                stringResource(R.string.add_figures_hint),
                 color = Muted, fontSize = 11.sp
             )
             if (nearby.isEmpty()) {
-                Text("No ${vehicle.fuel} found within $radiusKm km. Try a wider radius.", color = Muted, fontSize = 13.sp)
+                Text(stringResource(R.string.none_in_radius, vehicle.fuel, radiusKm), color = Muted, fontSize = 13.sp)
             } else {
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).padding(vertical = 14.dp)
                 ) {
-                    Stat("LOWEST PRICE", price(nearby.minOf { it.price.value }), Modifier.weight(1f))
-                    Stat("CLOSEST", distance(nearby.minOf { it.km }), Modifier.weight(1f))
-                    Stat("STATIONS", nearby.size.toString(), Modifier.weight(1f))
+                    Stat(stringResource(R.string.stat_cheapest), price(nearby.minOf { it.price.value }), Modifier.weight(1f))
+                    Stat(stringResource(R.string.stat_closest), distance(nearby.minOf { it.km }), Modifier.weight(1f))
+                    Stat(stringResource(R.string.stat_found), nearby.size.toString(), Modifier.weight(1f))
                 }
                 nearby.take(LIST_LIMIT).forEach { StationCard(it, onOpenMap) }
                 if (nearby.size > LIST_LIMIT) Text(
-                    "Showing the first $LIST_LIMIT stations. Expand the map to explore all results.",
+                    stringResource(R.string.showing_some, LIST_LIMIT, nearby.size),
                     color = Muted, fontSize = 11.sp
                 )
             }
@@ -219,7 +232,7 @@ internal fun HomeScreen(
     @Composable
     fun Footer() {
         Text(
-            "Straight-line distances · Official French fuel prices\nNo ads. No accounts. No tracking.",
+            stringResource(R.string.footer),
             color = Muted, fontSize = 10.sp, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)
         )
@@ -300,7 +313,7 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit) {
     val age = priceAgeDays(item.price.updated, franceNow())
     val largeText = LocalDensity.current.fontScale > 1.3f
     val identity = StationIdentity.displayName(station)
-    val title = identity ?: station.city.ifBlank { "Fuel station" }
+    val title = identity ?: station.city.ifBlank { stringResource(R.string.station_fallback) }
     val address = listOf(station.address, station.postcode, station.city)
         .filter { it.isNotBlank() }.distinct().joinToString(" · ")
 
@@ -315,25 +328,25 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit) {
             Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(Night),
             contentAlignment = Alignment.Center
         ) {
-            Icon(painterResource(R.drawable.ic_fuel_station), contentDescription = "Fuel station",
+            Icon(painterResource(R.drawable.ic_fuel_station), contentDescription = stringResource(R.string.station_icon_description),
                 tint = Green, modifier = Modifier.size(24.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2)
             if (address.isNotBlank()) Text(address, color = Muted, fontSize = 11.sp, maxLines = 2)
             Text(
-                if (identity == null) "Station identity unavailable" else "Name from OpenStreetMap",
+                if (identity == null) stringResource(R.string.station_identity_unavailable) else stringResource(R.string.station_osm_identity),
                 color = Muted, fontSize = 9.sp
             )
-            Text("Updated ${formatUpdated(item.price.updated)}", color = Muted, fontSize = 10.sp)
-            if (age != null && age > OLD_PRICE_DAYS) Text("Old price: $age days", color = Amber, fontSize = 11.sp)
-            item.cost?.let { Text("About ${money(it)} including the drive", color = Muted, fontSize = 10.sp) }
+            Text(stringResource(R.string.updated_at, formatUpdated(item.price.updated)), color = Muted, fontSize = 10.sp)
+            if (age != null && age > OLD_PRICE_DAYS) Text(pluralStringResource(R.plurals.old_price, age.toInt(), age.toInt()), color = Amber, fontSize = 11.sp)
+            item.cost?.let { Text(stringResource(R.string.cost_with_drive, money(it)), color = Muted, fontSize = 10.sp) }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(price(item.price.value), color = Green, fontSize = if (largeText) 19.sp else 22.sp,
                 fontWeight = FontWeight.ExtraBold, maxLines = 1)
             Text(distance(item.km), color = Color.White.copy(alpha = 0.82f), fontSize = 11.sp)
-            Text("Directions ↗", color = Green, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.directions), color = Green, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -351,7 +364,7 @@ internal fun AboutScreen(onBack: () -> Unit) {
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
             IconButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp)) {
-                Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 Column(
@@ -377,28 +390,28 @@ internal fun AboutScreen(onBack: () -> Unit) {
                             fontSize = 24.sp, fontWeight = FontWeight.Light, letterSpacing = 7.sp
                         )
                         Spacer(Modifier.height(8.dp))
-                        Text("Version $version", color = Muted, fontSize = 13.sp)
+                        Text(stringResource(R.string.version, version.orEmpty()), color = Muted, fontSize = 13.sp)
                         Spacer(Modifier.height(40.dp))
-                        Text("No ads. Ever.", fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.no_ads), fontSize = 20.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            "PureFuel will always be free to use, without advertisements or tracking.",
+                            stringResource(R.string.no_ads_detail),
                             modifier = Modifier.widthIn(max = 280.dp),
                             color = Muted, fontSize = 14.sp, lineHeight = 22.sp, textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(40.dp))
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel)) {
-                            AboutLink(R.drawable.ic_privacy, "Privacy policy") {
+                            AboutLink(R.drawable.ic_privacy, stringResource(R.string.privacy_policy)) {
                                 open(Intent.ACTION_VIEW, "https://github.com/BinoyCherian/PureFuel/blob/main/docs/privacy-policy.md")
                             }
                             HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = Muted.copy(alpha = 0.18f))
-                            AboutLink(R.drawable.ic_mail, "Contact", detail = "binoy.cherian.pro@gmail.com") {
+                            AboutLink(R.drawable.ic_mail, stringResource(R.string.contact), detail = "binoy.cherian.pro@gmail.com") {
                                 open(Intent.ACTION_SENDTO, "mailto:binoy.cherian.pro@gmail.com")
                             }
                         }
                     }
                     Text(
-                        "Made by Binoy Cherian\nfor cheaper fill-ups",
+                        stringResource(R.string.made_by),
                         modifier = Modifier.padding(top = 24.dp, bottom = 12.dp),
                         color = Muted, fontSize = 12.sp, lineHeight = 20.sp, textAlign = TextAlign.Center
                     )
@@ -440,15 +453,15 @@ internal fun VehicleDialog(initial: Vehicle?, onDismiss: () -> Unit, onSave: (Ve
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Panel,
-        title = { Text(if (initial == null) "Add a vehicle" else "Edit vehicle") },
+        title = { Text(stringResource(if (initial == null) R.string.add_vehicle_title else R.string.edit_vehicle_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it },
-                    label = { Text("Name (e.g. Family car)") }, singleLine = true)
-                Choice("Vehicle type", type, vehicleTypes) { type = it }
-                Choice("Fuel", fuel, fuelTypes) { fuel = it }
-                FigureField("Consumption (L/100 km)", consumption, badConsumption) { consumption = it }
-                FigureField("Usual fill (litres)", fill, badFill) { fill = it }
+                    label = { Text(stringResource(R.string.vehicle_name)) }, singleLine = true)
+                Choice(stringResource(R.string.vehicle_type), type, vehicleTypes, { typeName(it) }) { type = it }
+                Choice(stringResource(R.string.fuel), fuel, fuelTypes) { fuel = it }
+                FigureField(stringResource(R.string.consumption), consumption, badConsumption) { consumption = it }
+                FigureField(stringResource(R.string.usual_fill), fill, badFill) { fill = it }
             }
         },
         confirmButton = {
@@ -456,10 +469,10 @@ internal fun VehicleDialog(initial: Vehicle?, onDismiss: () -> Unit, onSave: (Ve
                 enabled = name.isNotBlank() && !badConsumption && !badFill,
                 onClick = { onSave(Vehicle(name.trim(), type, fuel, litresPer100, litres)) }
             ) {
-                Text(if (initial == null) "Add" else "Save")
+                Text(stringResource(if (initial == null) R.string.add else R.string.save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Muted) } }
     )
 }
 
@@ -476,21 +489,24 @@ internal fun ConfirmRemove(name: String, onConfirm: () -> Unit, onCancel: () -> 
     AlertDialog(
         onDismissRequest = onCancel,
         containerColor = Panel,
-        title = { Text("Remove vehicle?") },
-        text = { Text("$name will be removed from this phone.") },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("REMOVE", color = Amber) } },
-        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } }
+        title = { Text(stringResource(R.string.remove_title)) },
+        text = { Text(stringResource(R.string.remove_body, name)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.remove_confirm), color = Amber) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } }
     )
 }
 
 @Composable
-private fun Choice(label: String, value: String, options: List<String>, onPick: (String) -> Unit) {
+private fun Choice(
+    label: String, value: String, options: List<String>,
+    shown: @Composable (String) -> String = { it }, onPick: (String) -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) { Text("$label: $value") }
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.choice_value, label, shown(value))) }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
-                DropdownMenuItem(text = { Text(option) }, onClick = { onPick(option); expanded = false })
+                DropdownMenuItem(text = { Text(shown(option)) }, onClick = { onPick(option); expanded = false })
             }
         }
     }

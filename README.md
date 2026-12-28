@@ -23,6 +23,7 @@ PureFuel is being built to help drivers in France quickly compare nearby fuel pr
 - Old prices flagged; add, edit and remove vehicles
 - Optional consumption and usual fill per vehicle, to rank stations by real cost including the drive there and back
 - Portrait and landscape layouts
+- English and French; follows the phone's language
 
 ## Build
 

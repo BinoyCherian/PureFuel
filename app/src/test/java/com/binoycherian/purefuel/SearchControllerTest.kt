@@ -90,12 +90,12 @@ class SearchControllerTest {
     @Test fun failedDownloadKeepsSavedPrices() {
         store.saved = StationCacheSnapshot(listOf(old), now)
         controller.start(); finish()
-        result = { throw FeedException("Service down") }
+        result = { throw FeedException(Status.Unavailable(503)) }
         controller.search(true); finish()
         assertEquals(listOf(old), controller.state.stations)
         assertEquals(listOf(old), store.saved!!.stations)
         assertEquals(Problem.DOWNLOAD, controller.state.problem)
-        assertTrue(controller.state.status.startsWith("Update failed"))
+        assertEquals(Status.UpdateFailed(now), controller.state.status)
     }
 
     @Test fun onlyOneDownloadRunsAtATime() {
