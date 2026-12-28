@@ -86,11 +86,11 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
         val key = "${lat},${lon}"
         val now = System.currentTimeMillis()
         if (identityLookupInFlight) return
-        val previous = preferences.getString("identity_lookup_key", null)
+        val previous = preferences.getString("identity_lookup_key_v2", null)
             ?.split(",")?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 2 }
         val named = stations.any { StationIdentity.displayName(it) != null }
         if (previous != null && !StationIdentity.needsLookup(
-                previous[0], previous[1], preferences.getLong("identity_lookup_at", 0L), lat, lon, now, named
+                previous[0], previous[1], preferences.getLong("identity_lookup_at_v2", 0L), lat, lon, now, named
             )) return
         identityLookupInFlight = true
         identityWorker.execute {
@@ -101,7 +101,7 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
                 // After onCleared, nothing can be saved.
                 if (worker.isShutdown) return@post
                 result.onSuccess { enriched ->
-                    preferences.edit().putString("identity_lookup_key", key).putLong("identity_lookup_at", now).apply()
+                    preferences.edit().putString("identity_lookup_key_v2", key).putLong("identity_lookup_at_v2", now).apply()
                     if (enriched != stations) controller.identify(enriched)
                 }
             }

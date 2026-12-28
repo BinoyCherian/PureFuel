@@ -8,7 +8,8 @@ import java.net.URLEncoder
 
 /**
  * Best-effort station identity lookup using OpenStreetMap's Overpass API.
- * Official government station coordinates and prices remain authoritative.
+ * Official government prices remain authoritative, and official coordinates are used for distances.
+ * The pin and the map link use the OSM position of a matched station.
  * OSM names/operators are only displayed when a nearby object matches closely.
  */
 internal object StationIdentity {
@@ -39,7 +40,9 @@ internal object StationIdentity {
             station.copy(
                 osmName = place.name?.takeIf { it.isNotBlank() } ?: station.osmName,
                 osmBrand = place.brand?.takeIf { it.isNotBlank() } ?: station.osmBrand,
-                osmOperator = place.operator?.takeIf { it.isNotBlank() } ?: station.osmOperator
+                osmOperator = place.operator?.takeIf { it.isNotBlank() } ?: station.osmOperator,
+                osmLat = place.lat,
+                osmLon = place.lon
             )
         }
     }
@@ -65,7 +68,9 @@ internal object StationIdentity {
             station.copy(
                 osmName = old.osmName ?: station.osmName,
                 osmBrand = old.osmBrand ?: station.osmBrand,
-                osmOperator = old.osmOperator ?: station.osmOperator
+                osmOperator = old.osmOperator ?: station.osmOperator,
+                osmLat = old.osmLat ?: station.osmLat,
+                osmLon = old.osmLon ?: station.osmLon
             )
         }
     }

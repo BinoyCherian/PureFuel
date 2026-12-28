@@ -18,8 +18,13 @@ internal data class FuelPrice(val fuel: String, val value: Double, val updated: 
 internal data class Station(
     val id: String, val address: String, val city: String, val postcode: String,
     val lat: Double, val lon: Double, val prices: List<FuelPrice>, val outOfStock: Set<String>,
-    val osmName: String? = null, val osmBrand: String? = null, val osmOperator: String? = null
-)
+    val osmName: String? = null, val osmBrand: String? = null, val osmOperator: String? = null,
+    val osmLat: Double? = null, val osmLon: Double? = null
+) {
+    // The feed's position is often beside the forecourt; OpenStreetMap's is used for the pin when matched.
+    val pinLat: Double get() = osmLat ?: lat
+    val pinLon: Double get() = osmLon ?: lon
+}
 
 internal data class NearbyStation(
     val station: Station, val price: FuelPrice, val km: Double,
@@ -203,7 +208,7 @@ internal fun priceAgeDays(updated: String, now: LocalDateTime): Long? =
 
 /** A `geo:` link. Coordinates are never written in scientific notation. */
 internal fun mapUri(station: Station): String {
-    val point = String.format(Locale.US, "%.6f,%.6f", station.lat, station.lon)
+    val point = String.format(Locale.US, "%.6f,%.6f", station.pinLat, station.pinLon)
     val label = URLEncoder.encode(
         StationIdentity.displayName(station) ?: station.city.ifBlank { station.address }, "UTF-8"
     ).replace("+", "%20")
@@ -215,7 +220,7 @@ internal fun stationsGeoJson(items: List<NearbyStation>): String {
     val features = items.joinToString(",") {
         val label = String.format(Locale.FRANCE, "%.3f €", it.price.value)
         """{"type":"Feature","properties":{"id":"${it.station.id.filter(Char::isLetterOrDigit)}","label":"$label"},""" +
-            """"geometry":{"type":"Point","coordinates":[${it.station.lon},${it.station.lat}]}}"""
+            """"geometry":{"type":"Point","coordinates":[${it.station.pinLon},${it.station.pinLat}]}}"""
     }
     return """{"type":"FeatureCollection","features":[$features]}"""
 }

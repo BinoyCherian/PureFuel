@@ -27,7 +27,9 @@ class StationCacheInstrumentedTest {
                     outOfStock = setOf("SP98"),
                     osmName = "Station Paris",
                     osmBrand = "Example",
-                    osmOperator = "Example operator"
+                    osmOperator = "Example operator",
+                    osmLat = 48.857,
+                    osmLon = 2.3525
                 )
             ),
             fetchedAtMillis = 1_798_450_000_000L

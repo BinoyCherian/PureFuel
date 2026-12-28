@@ -55,6 +55,8 @@ internal object StationCache {
         station.osmName?.let { name("osmName").value(it) }
         station.osmBrand?.let { name("osmBrand").value(it) }
         station.osmOperator?.let { name("osmOperator").value(it) }
+        station.osmLat?.let { name("osmLat").value(it) }
+        station.osmLon?.let { name("osmLon").value(it) }
         endObject()
     }
 
@@ -103,6 +105,8 @@ internal object StationCache {
         var osmName: String? = null
         var osmBrand: String? = null
         var osmOperator: String? = null
+        var osmLat: Double? = null
+        var osmLon: Double? = null
         fields { name ->
             when (name) {
                 "id" -> id = nextString()
@@ -116,6 +120,8 @@ internal object StationCache {
                 "osmName" -> osmName = nextString().takeIf { it.isNotBlank() }
                 "osmBrand" -> osmBrand = nextString().takeIf { it.isNotBlank() }
                 "osmOperator" -> osmOperator = nextString().takeIf { it.isNotBlank() }
+                "osmLat" -> osmLat = nextDouble()
+                "osmLon" -> osmLon = nextDouble()
                 else -> skipValue()
             }
         }
@@ -123,7 +129,7 @@ internal object StationCache {
         require(lon.isFinite() && lon in -180.0..180.0 && lon != 0.0)
         return Station(
             requireNotNull(id), address, city, postcode, lat, lon, requireNotNull(prices),
-            requireNotNull(stock).toSet(), osmName, osmBrand, osmOperator
+            requireNotNull(stock).toSet(), osmName, osmBrand, osmOperator, osmLat, osmLon
         )
     }
 

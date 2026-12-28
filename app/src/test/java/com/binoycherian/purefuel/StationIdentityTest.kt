@@ -62,4 +62,15 @@ class StationIdentityTest {
         assertEquals(true, needed(49.0, day))
         assertEquals(true, needed(48.85, 7 * day))
     }
+
+    @Test
+    fun matchedStationIsPinnedAtTheOpenStreetMapPosition() {
+        val station = Station("1", "", "", "", 48.8566, 2.3522, emptyList(), emptySet())
+        val place = StationIdentity.Place(48.8570, 2.3525, "Name", null, null)
+
+        val result = StationIdentity.match(listOf(station), listOf(place)).single()
+
+        assertEquals("geo:48.857000,2.352500?q=48.857000,2.352500(Name)", mapUri(result))
+        assertEquals(48.8566, result.lat, 0.0)
+    }
 }

@@ -295,7 +295,7 @@ internal fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifi
         val ready = host.map ?: return@LaunchedEffect
         // New prices must not move a map the user has placed.
         if (camera != null || size == IntSize.Zero) return@LaunchedEffect
-        val positions = items.map { LatLng(it.station.lat, it.station.lon) } +
+        val positions = items.map { LatLng(it.station.pinLat, it.station.pinLon) } +
             listOfNotNull(here?.let { LatLng(it.lat, it.lon) })
         mapView.post {
             runCatching {
