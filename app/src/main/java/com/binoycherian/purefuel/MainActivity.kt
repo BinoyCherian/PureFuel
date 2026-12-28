@@ -30,7 +30,10 @@ internal enum class Page { HOME, MAP, ABOUT }
 
 /** Keeps results and choices when Android recreates the screen. */
 internal class PureFuelModel(application: Application) : AndroidViewModel(application) {
-    private val store = VehicleStore(application.getSharedPreferences("purefuel", Context.MODE_PRIVATE))
+    private val store = VehicleStore(
+        application.getSharedPreferences("purefuel", Context.MODE_PRIVATE),
+        Garage().let { it.replaceCurrent(it.current.copy(name = application.getString(R.string.default_vehicle))) }
+    )
     private val worker = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
 
@@ -120,7 +123,7 @@ class MainActivity : ComponentActivity() {
                 outsideFrance = outsideFrance,
                 loading = search.loading,
                 updating = search.updating,
-                status = search.status,
+                status = statusText(search.status),
                 problem = search.problem,
                 sortBy = sortBy,
                 radiusKm = model.radiusKm,
@@ -182,6 +185,6 @@ class MainActivity : ComponentActivity() {
 
     private fun openMap(station: Station) {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(mapUri(station)))) }
-            .onFailure { Toast.makeText(this, "No map app is installed", Toast.LENGTH_LONG).show() }
+            .onFailure { Toast.makeText(this, R.string.no_map_app, Toast.LENGTH_LONG).show() }
     }
 }

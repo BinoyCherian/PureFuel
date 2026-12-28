@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,7 +67,7 @@ internal fun MapScreen(
                     StationMap(currentHere, currentItems, Modifier.matchParentSize()) { selectedId = it }
                     IconButton(onClick = { currentOnBack() }, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
                         .size(52.dp).background(Panel, CircleShape)) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                   }
                 }
@@ -75,8 +77,8 @@ internal fun MapScreen(
                     modifier.background(Panel, RoundedCornerShape(24.dp)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("${items.size} stations · $fuel", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    if (selected == null) Text("Tap a marker to see the station.", fontSize = 15.sp)
+                    Text(pluralStringResource(R.plurals.station_count, items.size, items.size, fuel), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    if (selected == null) Text(stringResource(R.string.tap_marker), fontSize = 15.sp)
                     else {
                         StationCard(selected, onDirections)
                     }

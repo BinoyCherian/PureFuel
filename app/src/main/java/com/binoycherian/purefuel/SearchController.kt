@@ -1,8 +1,5 @@
 package com.binoycherian.purefuel
 
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.concurrent.Executor
 
 internal data class Fix(val lat: Double, val lon: Double, val ageMillis: Long = 0)
@@ -25,14 +22,12 @@ internal data class SearchState(
     val loading: Boolean = false,
     /** Downloading prices. */
     val updating: Boolean = false,
-    val status: String = "Official prices across France.",
+    val status: Status = Status.Intro,
     val problem: Problem = Problem.NONE
 )
 
 /** An older last known position could be in another town. */
 internal const val MAX_FIX_AGE_MILLIS = 2 * 60_000L
-
-private fun saved(millis: Long) = SimpleDateFormat("d MMM, HH:mm", Locale.UK).format(Date(millis))
 
 /**
  * Shows the saved prices at once, downloads new ones when needed and finds the position.
@@ -56,7 +51,7 @@ internal class SearchController(
         onChange(next)
     }
 
-    private fun fail(problem: Problem, message: String) =
+    private fun fail(problem: Problem, message: Status) =
         update(state.copy(loading = false, problem = problem, status = message))
 
     /** Loads the saved prices, and downloads new ones when they are missing or a day old. */
@@ -66,7 +61,7 @@ internal class SearchController(
             main.execute {
                 if (cached != null && state.stations.isEmpty()) {
                     update(state.copy(stations = cached.stations, fetchedAtMillis = cached.fetchedAtMillis,
-                        status = "Saved prices · updated ${saved(cached.fetchedAtMillis)}"))
+                        status = Status.Saved(cached.fetchedAtMillis)))
                 }
                 if (cached == null || StationCache.isStale(cached.fetchedAtMillis, clock())) download()
             }
@@ -74,26 +69,26 @@ internal class SearchController(
     }
 
     fun permissionDenied() =
-        fail(Problem.PERMISSION_DENIED, "Allow location access to find nearby stations.")
+        fail(Problem.PERMISSION_DENIED, Status.PermissionDenied)
 
     /** Finds the position and asks for new prices. */
     fun search(fine: Boolean) {
         val current = ++request
         download()
         if (!locator.isEnabled()) {
-            fail(Problem.LOCATION_OFF, "Location is turned off on this phone.")
+            fail(Problem.LOCATION_OFF, Status.LocationOff)
             return
         }
-        update(state.copy(loading = true, problem = Problem.NONE, status = "Getting your location…"))
+        update(state.copy(loading = true, problem = Problem.NONE, status = Status.Locating))
         locator.find(fine) { fix ->
             if (current != request) return@find
             if (fix == null || fix.ageMillis > MAX_FIX_AGE_MILLIS) {
-                fail(Problem.NO_FIX, "Could not get your current position. Try again near a window or outside.")
+                fail(Problem.NO_FIX, Status.NoFix)
             } else {
                 val message = when {
-                    state.stations.isEmpty() && state.updating -> "Location found. Loading fuel prices…"
-                    state.stations.isEmpty() -> "Location found, but there are no prices yet. Try again."
-                    else -> "Prices updated ${saved(state.fetchedAtMillis)}"
+                    state.stations.isEmpty() && state.updating -> Status.LoadingPrices
+                    state.stations.isEmpty() -> Status.NoPrices
+                    else -> Status.PricesUpdated(state.fetchedAtMillis)
                 }
                 update(state.copy(here = fix, loading = false, status = message))
             }
@@ -104,7 +99,7 @@ internal class SearchController(
     private fun download() {
         if (state.updating) return
         update(state.copy(updating = true,
-            status = if (state.stations.isEmpty()) "Downloading official fuel prices…" else state.status))
+            status = if (state.stations.isEmpty()) Status.Downloading else state.status))
         background.execute {
             val result = runCatching {
                 StationCacheSnapshot(fetch(), clock()).also {
@@ -120,12 +115,12 @@ internal class SearchController(
                         stations = it.stations, fetchedAtMillis = it.fetchedAtMillis, updating = false,
                         problem = if (locationProblem) state.problem else Problem.NONE,
                         status = if (locationProblem || state.loading) state.status
-                        else "Official prices updated · ${it.stations.size} stations · ${saved(it.fetchedAtMillis)}"
+                        else Status.Downloaded(it.stations.size, it.fetchedAtMillis)
                     ))
                 }.onFailure {
                     val message = if (state.stations.isNotEmpty()) {
-                        "Update failed · showing prices saved ${saved(state.fetchedAtMillis)}"
-                    } else (it as? FeedException)?.message ?: "Could not download prices. Check your connection."
+                        Status.UpdateFailed(state.fetchedAtMillis)
+                    } else (it as? FeedException)?.status ?: Status.DownloadFailed
                     update(state.copy(
                         updating = false,
                         problem = if (locationProblem) state.problem else Problem.DOWNLOAD,
@@ -141,6 +136,6 @@ internal class SearchController(
         if (!state.loading) return
         request++
         locator.cancel()
-        update(state.copy(loading = false, status = "Search paused. Tap to try again."))
+        update(state.copy(loading = false, status = Status.Paused))
     }
 }
