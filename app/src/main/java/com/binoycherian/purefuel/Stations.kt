@@ -17,7 +17,8 @@ internal data class FuelPrice(val fuel: String, val value: Double, val updated: 
 
 internal data class Station(
     val id: String, val address: String, val city: String, val postcode: String,
-    val lat: Double, val lon: Double, val prices: List<FuelPrice>, val outOfStock: Set<String>
+    val lat: Double, val lon: Double, val prices: List<FuelPrice>, val outOfStock: Set<String>,
+    val osmName: String? = null, val osmBrand: String? = null, val osmOperator: String? = null
 )
 
 internal data class NearbyStation(
