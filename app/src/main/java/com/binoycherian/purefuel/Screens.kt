@@ -98,16 +98,38 @@ internal fun HomeScreen(
 
     @Composable
     fun Garage() {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("YOUR VEHICLE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-            Chips(vehicles.map { it.name }, selected, onSelect)
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("${vehicle.type}  ·  ${vehicle.fuel}", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = onEditVehicle, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                    Text("Edit", color = Green)
+                Text("YOUR VEHICLE", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onEditVehicle, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                    Text("Edit", color = Green, fontSize = 12.sp)
                 }
-                if (vehicles.size > 1) TextButton(onClick = onRemoveVehicle, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                    Text("Remove", color = Muted)
+                if (vehicles.size > 1) TextButton(onClick = onRemoveVehicle, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                    Text("Remove", color = Muted, fontSize = 12.sp)
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                vehicles.forEachIndexed { index, item ->
+                    val active = index == selected
+                    Surface(
+                        onClick = { onSelect(index) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (active) Green.copy(alpha = 0.13f) else Panel,
+                        border = androidx.compose.foundation.BorderStroke(
+                            if (active) 1.5.dp else 1.dp,
+                            if (active) Green else Muted.copy(alpha = 0.22f)
+                        )
+                    ) {
+                        Column(Modifier.widthIn(min = 116.dp).padding(horizontal = 13.dp, vertical = 9.dp)) {
+                            Text(item.name, color = if (active) Green else Color.White,
+                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text("${item.type} · ${item.fuel}", color = Muted, fontSize = 10.sp, maxLines = 1)
+                        }
+                    }
                 }
             }
         }
@@ -115,26 +137,40 @@ internal fun HomeScreen(
 
     @Composable
     fun SearchAction() {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = onRefresh, enabled = !loading,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Night)
-            ) {
-                Text(
-                    if (loading) "FINDING NEARBY FUEL…" else if (hasStations) "REFRESH PRICES" else "FIND NEARBY FUEL",
-                    fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, textAlign = TextAlign.Center
-                )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (!hasStations) {
+                Button(
+                    onClick = onRefresh, enabled = !loading,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Night)
+                ) {
+                    Text(
+                        if (loading) "FINDING NEARBY FUEL…" else "FIND NEARBY FUEL",
+                        fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Prices nearby", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(status, color = if (problem == Problem.NONE) Muted else Amber,
+                            fontSize = 11.sp, maxLines = 2)
+                    }
+                    OutlinedButton(
+                        onClick = onRefresh, enabled = !loading,
+                        shape = RoundedCornerShape(13.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Green)
+                    ) {
+                        Text(if (loading) "Updating…" else "Refresh", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    }
+                }
             }
             if (loading || updating) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("progress"), color = Green)
-            Text(
-                status, color = if (problem == Problem.NONE) Muted else Amber, fontSize = 12.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }
-            )
             if (problem == Problem.PERMISSION_DENIED || problem == Problem.LOCATION_OFF) {
-                OutlinedButton(onClick = onFixProblem, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                OutlinedButton(onClick = onFixProblem, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
                     Text("Open settings", color = Amber)
                 }
             }
@@ -201,7 +237,7 @@ internal fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) { Header(); Garage(); SearchAction() }
                     Column(Modifier.weight(1.15f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MapPreview(here, nearby, onShowMap, mapHeight = 145)
+                        MapPreview(here, nearby, onShowMap, mapHeight = 190)
                         LazyColumn(
                             Modifier.weight(1f).fillMaxWidth().testTag("results"),
                             state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -217,7 +253,7 @@ internal fun HomeScreen(
                     Garage()
                     SearchAction()
                     // The map stays pinned while the station list below it scrolls.
-                    MapPreview(here, nearby, onShowMap, mapHeight = 190)
+                    MapPreview(here, nearby, onShowMap, mapHeight = 232)
                     LazyColumn(
                         Modifier.weight(1f).fillMaxWidth().testTag("results"),
                         state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -283,7 +319,7 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit) {
                 tint = Green, modifier = Modifier.size(24.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2)
             if (address.isNotBlank()) Text(address, color = Muted, fontSize = 11.sp, maxLines = 2)
             Text(
                 if (identity == null) "Station identity unavailable" else "Name from OpenStreetMap",
@@ -294,9 +330,9 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit) {
             item.cost?.let { Text("About ${money(it)} including the drive", color = Muted, fontSize = 10.sp) }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(price(item.price.value), color = Green, fontSize = if (largeText) 18.sp else 20.sp,
-                fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(distance(item.km), color = Muted, fontSize = 11.sp)
+            Text(price(item.price.value), color = Green, fontSize = if (largeText) 19.sp else 22.sp,
+                fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text(distance(item.km), color = Color.White.copy(alpha = 0.82f), fontSize = 11.sp)
             Text("Directions ↗", color = Green, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
         }
     }
