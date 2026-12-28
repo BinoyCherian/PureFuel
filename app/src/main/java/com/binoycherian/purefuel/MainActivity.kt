@@ -141,6 +141,7 @@ class MainActivity : ComponentActivity() {
                 vehicles = model.garage.vehicles,
                 selected = model.garage.selected,
                 nearby = nearby,
+                here = here,
                 hasStations = here != null && search.stations.isNotEmpty(),
                 outsideFrance = outsideFrance,
                 loading = search.loading,
