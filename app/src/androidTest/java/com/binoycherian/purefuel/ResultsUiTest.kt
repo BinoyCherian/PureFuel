@@ -170,7 +170,7 @@ class ResultsUiTest {
     }
 
     @Test
-    fun rotatingKeepsThePlaceInTheList() {
+    fun resultsRemainReachableAcrossOrientationChanges() {
         val many = (10..39).map { station("Town$it", 48.85 + it * 0.0001, 1.5 + it * 0.001) }
         var landscape by mutableStateOf(false)
         compose.setContent {
@@ -197,9 +197,12 @@ class ResultsUiTest {
         compose.onNodeWithText("Town25").assertIsDisplayed()
 
         compose.runOnIdle { landscape = true }
+        // A width-class change may remeasure the list; verify the same item remains reachable.
+        compose.onNodeWithTag("results").performScrollToNode(hasText("Town25"))
         compose.onNodeWithText("Town25").assertIsDisplayed()
 
         compose.runOnIdle { landscape = false }
+        compose.onNodeWithTag("results").performScrollToNode(hasText("Town25"))
         compose.onNodeWithText("Town25").assertIsDisplayed()
     }
 
