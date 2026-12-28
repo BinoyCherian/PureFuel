@@ -4,8 +4,6 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
-import java.util.Locale
-import kotlin.math.abs
 
 /**
  * Best-effort station identity lookup using OpenStreetMap's Overpass API.
@@ -53,7 +51,8 @@ internal object StationIdentity {
             out center tags;
         """.trimIndent()
         val places = request(query)
-        return match(stations, places)
+        val matched = match(candidates, places).associateBy { it.id }
+        return stations.map { matched[it.id] ?: it }
     }
 
     internal fun request(query: String): List<Place> {
