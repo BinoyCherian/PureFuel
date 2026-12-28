@@ -51,7 +51,7 @@ private const val OFFLINE_STYLE =
  * for exploring and tapping markers.
  */
 @Composable
-internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> Unit) {
+internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> Unit, mapHeight: Int = 220) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("MAP", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -60,7 +60,7 @@ internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> 
             }
         }
         Box(
-            Modifier.fillMaxWidth().height(238.dp).clip(RoundedCornerShape(20.dp)).background(Panel)
+            Modifier.fillMaxWidth().height(mapHeight.dp).clip(RoundedCornerShape(20.dp)).background(Panel)
         ) {
             if (here != null) {
                 StationMap(here, items, Modifier.fillMaxSize()) { }
