@@ -276,13 +276,18 @@ internal fun HomeScreen(
                 .padding(horizontal = 18.dp, vertical = 10.dp)
         ) {
             if (maxWidth > maxHeight) {
+                // On a phone held sideways, a map above the list would leave the list no room.
+                val mapAboveList = maxHeight >= 480.dp
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(
                         Modifier.weight(0.85f).fillMaxHeight().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) { Header(); Garage(); SearchAction() }
+                    ) {
+                        Header(); Garage(); SearchAction()
+                        if (!mapAboveList) MapPreview(here, nearby, onShowMap, mapHeight = 150)
+                    }
                     Column(Modifier.weight(1.15f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MapPreview(here, nearby, onShowMap, mapHeight = 190)
+                        if (mapAboveList) MapPreview(here, nearby, onShowMap, mapHeight = 190)
                         LazyColumn(
                             Modifier.weight(1f).fillMaxWidth().testTag("results"),
                             state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
