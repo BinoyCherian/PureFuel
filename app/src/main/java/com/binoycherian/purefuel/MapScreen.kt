@@ -169,6 +169,8 @@ internal class MapHost(private val context: Context) {
         val options = MapLibreMapOptions.createFromAttributes(context)
             .textureMode(true).logoEnabled(false).attributionEnabled(false)
             .compassEnabled(false).rotateGesturesEnabled(false).tiltGesturesEnabled(false)
+            // Shown until the first frame is drawn; the default is nearly white.
+            .foregroundLoadColor(Night.toArgb())
         val mapView = MapView(context, options).apply { onCreate(null) }
 
         val lifecycle = (context as ComponentActivity).lifecycle
