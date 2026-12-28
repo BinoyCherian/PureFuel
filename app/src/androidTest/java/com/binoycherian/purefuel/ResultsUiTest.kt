@@ -1,5 +1,7 @@
 package com.binoycherian.purefuel
 
+import android.view.View
+import android.view.ViewGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -8,6 +10,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performScrollToIndex
+import org.maplibre.android.maps.MapView
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
@@ -138,6 +146,62 @@ class ResultsUiTest {
         show(width = 640, height = 360, fontScale = 2f)
         compose.onNodeWithTag("results").performScrollToNode(hasText("Neartown"))
         compose.onNodeWithText("Neartown").assertExists()
+    }
+
+    @Test
+    fun rotatingKeepsThePlaceInTheList() {
+        val many = (10..39).map { station("Town$it", 48.85 + it * 0.0001, 1.5 + it * 0.001) }
+        var landscape by mutableStateOf(false)
+        compose.setContent {
+            val density = LocalDensity.current.density * 0.5f
+            CompositionLocalProvider(LocalDensity provides Density(density, 1f)) {
+                MaterialTheme {
+                    val size = if (landscape) Modifier.size(640.dp, 360.dp) else Modifier.size(360.dp, 600.dp)
+                    Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).then(size)) {
+                        HomeScreen(
+                            vehicles = listOf(Vehicle("My car", "Car", "Gazole")), selected = 0,
+                            nearby = nearbyStations(many, 48.85, 2.35, "Gazole", 5, SortBy.PRICE),
+                            hasStations = true, outsideFrance = false, loading = false, updating = false,
+                            status = "status", problem = Problem.NONE, sortBy = SortBy.PRICE, radiusKm = 5,
+                            onSelect = {}, onAddVehicle = {}, onEditVehicle = {}, onRemoveVehicle = {},
+                            onSort = {}, onRadius = {}, onRefresh = {}, onFixProblem = {}, onShowMap = {},
+                            onOpenMap = {}, onOpenAbout = {}
+                        )
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("results").performScrollToNode(hasText("Town25"))
+        // Put that station at the top of the list: six items come before the first one.
+        compose.onNodeWithTag("results").performScrollToIndex(6 + 15)
+        compose.onNodeWithText("Town25").assertIsDisplayed()
+
+        compose.runOnIdle { landscape = true }
+        compose.onNodeWithText("Town25").assertIsDisplayed()
+
+        compose.runOnIdle { landscape = false }
+        compose.onNodeWithText("Town25").assertIsDisplayed()
+    }
+
+    @Test
+    fun rotatingKeepsTheSameMap() {
+        var landscape by mutableStateOf(false)
+        lateinit var root: View
+        compose.setContent {
+            root = LocalView.current
+            MaterialTheme {
+                val size = if (landscape) Modifier.size(320.dp, 200.dp) else Modifier.size(200.dp, 320.dp)
+                Box(size) { MapScreen(Fix(48.85, 2.35), emptyList(), "Gazole", onBack = {}, onDirections = {}) }
+            }
+        }
+        fun find(view: View): MapView? = view as? MapView
+            ?: (view as? ViewGroup)?.let { group ->
+                (0 until group.childCount).firstNotNullOfOrNull { find(group.getChildAt(it)) }
+            }
+        val before = compose.runOnIdle { find(root) }
+        assertNotNull(before)
+        compose.runOnIdle { landscape = true }
+        compose.runOnIdle { assertSame(before, find(root)) }
     }
 
     @Test

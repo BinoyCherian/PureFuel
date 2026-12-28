@@ -37,6 +37,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import java.util.Locale
 
 internal val Night = Color(0xFF080C0A)
@@ -60,7 +62,9 @@ internal fun HomeScreen(
     outsideFrance: Boolean, loading: Boolean, updating: Boolean, status: String, problem: Problem, sortBy: SortBy, radiusKm: Int,
     onSelect: (Int) -> Unit, onAddVehicle: () -> Unit, onEditVehicle: () -> Unit, onRemoveVehicle: () -> Unit,
     onSort: (SortBy) -> Unit, onRadius: (Int) -> Unit, onRefresh: () -> Unit, onFixProblem: () -> Unit,
-    onShowMap: () -> Unit, onOpenMap: (Station) -> Unit, onOpenAbout: () -> Unit
+    onShowMap: () -> Unit, onOpenMap: (Station) -> Unit, onOpenAbout: () -> Unit,
+    // Shared by both orientations: the list finds its first visible item again by key.
+    listState: LazyListState = rememberLazyListState()
 ) {
     val vehicle = vehicles.getOrNull(selected) ?: vehicles.first()
     val largeText = LocalDensity.current.fontScale > 1.3f
@@ -119,20 +123,20 @@ internal fun HomeScreen(
     fun LazyListScope.results() {
         if (!hasStations) return
         if (outsideFrance) {
-            item { Text("No stations near you. PureFuel only covers France.", color = Amber, fontSize = 14.sp) }
+            item(key = "outside") { Text("No stations near you. PureFuel only covers France.", color = Amber, fontSize = 14.sp) }
             return
         }
-        item {
+        item(key = "choices") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chips(listOf("Cheapest", "Closest"), sortBy.ordinal) { onSort(SortBy.entries[it]) }
                 Chips(radiusChoices.map { "$it km" }, radiusChoices.indexOf(radiusKm)) { onRadius(radiusChoices[it]) }
             }
         }
         if (nearby.isEmpty()) {
-            item { Text("No ${vehicle.fuel} found within $radiusKm km. Try a wider radius.", color = Muted, fontSize = 13.sp) }
+            item(key = "none") { Text("No ${vehicle.fuel} found within $radiusKm km. Try a wider radius.", color = Muted, fontSize = 13.sp) }
             return
         }
-        item {
+        item(key = "summary") {
             val figures = listOf(
                 "CHEAPEST" to price(nearby.minOf { it.price.value }),
                 "CLOSEST" to distance(nearby.minOf { it.km }),
@@ -145,12 +149,12 @@ internal fun HomeScreen(
                 figures.forEach { Stat(it.first, it.second, Modifier.weight(1f)) }
             }
         }
-        item {
+        item(key = "map") {
             OutlinedButton(onClick = onShowMap, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
                 shape = RoundedCornerShape(18.dp)) { Text("Show on map ›", color = Green, fontWeight = FontWeight.Bold) }
         }
         itemsIndexed(nearby.take(LIST_LIMIT), key = { _, it -> it.station.id }) { _, it -> StationCard(it, onOpenMap) }
-        if (nearby.size > LIST_LIMIT) item {
+        if (nearby.size > LIST_LIMIT) item(key = "more") {
             Text("Showing $LIST_LIMIT of ${nearby.size}. The map shows them all.", color = Muted, fontSize = 12.sp)
         }
     }
@@ -174,10 +178,10 @@ internal fun HomeScreen(
                         Modifier.weight(1f).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) { header(); garage(); action() }
-                    LazyColumn(Modifier.weight(1f).fillMaxHeight().testTag("results"),
+                    LazyColumn(Modifier.weight(1f).fillMaxHeight().testTag("results"), state = listState,
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         results()
-                        item { footer() }
+                        item(key = "footer") { footer() }
                     }
                 }
             } else if (!hasStations) {
@@ -190,12 +194,12 @@ internal fun HomeScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { action(); footer() }
                 }
             } else {
-                LazyColumn(Modifier.fillMaxSize().testTag("results"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    item { header() }
-                    item { garage() }
-                    item { action() }
+                LazyColumn(Modifier.fillMaxSize().testTag("results"), state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    item(key = "header") { header() }
+                    item(key = "garage") { garage() }
+                    item(key = "action") { action() }
                     results()
-                    item { footer() }
+                    item(key = "footer") { footer() }
                 }
             }
         }

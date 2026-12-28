@@ -52,16 +52,22 @@ internal fun MapScreen(
 ) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = items.firstOrNull { it.station.id == selectedId }
+    val currentOnBack by rememberUpdatedState(onBack)
     Surface(Modifier.fillMaxSize(), color = Night) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val wide = maxWidth > maxHeight
-            val map: @Composable (Modifier) -> Unit = { modifier ->
-                Box(modifier) {
-                    StationMap(here, items, Modifier.matchParentSize()) { selectedId = it }
-                    IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
+            val currentHere by rememberUpdatedState(here)
+            val currentItems by rememberUpdatedState(items)
+            // Moves the same map between the two layouts, so that rotating keeps its view.
+            val map = remember {
+                movableContentOf<Modifier> { modifier ->
+                  Box(modifier) {
+                    StationMap(currentHere, currentItems, Modifier.matchParentSize()) { selectedId = it }
+                    IconButton(onClick = { currentOnBack() }, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
                         .size(52.dp).background(Panel, CircleShape)) {
                         Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
                     }
+                  }
                 }
             }
             val sheet: @Composable (Modifier) -> Unit = { modifier ->
@@ -101,6 +107,8 @@ private fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifie
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
+    // Latitude, longitude and zoom, once the user has moved the map.
+    var camera by rememberSaveable { mutableStateOf<DoubleArray?>(null) }
 
     val lifecycle = (context as ComponentActivity).lifecycle
     DisposableEffect(mapView, lifecycle) {
@@ -128,6 +136,16 @@ private fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifie
             if (disposed) return@getMapAsync
             map = ready
             ready.setMaxZoomPreference(17.5)
+            camera?.let { ready.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(it[0], it[1]), it[2])) }
+            var movedByUser = false
+            ready.addOnCameraMoveStartedListener { reason ->
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) movedByUser = true
+            }
+            ready.addOnCameraIdleListener {
+                val position = ready.cameraPosition
+                val target = position.target
+                if (movedByUser && target != null) camera = doubleArrayOf(target.latitude, target.longitude, position.zoom)
+            }
             ready.addOnMapClickListener { point ->
                 val at = ready.projection.toScreenLocation(point)
                 val touch = 24 * context.resources.displayMetrics.density
@@ -156,6 +174,8 @@ private fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifie
         if (here != null) loaded.getSourceAs<GeoJsonSource>("here")
             ?.setGeoJson("""{"type":"Point","coordinates":[${here.lon},${here.lat}]}""")
         val ready = map ?: return@LaunchedEffect
+        // New prices must not move a map the user has placed.
+        if (camera != null) return@LaunchedEffect
         val positions = items.map { LatLng(it.station.lat, it.station.lon) } +
             listOfNotNull(here?.let { LatLng(it.lat, it.lon) })
         mapView.post {

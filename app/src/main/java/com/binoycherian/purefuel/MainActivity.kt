@@ -17,6 +17,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
@@ -97,6 +98,9 @@ class MainActivity : ComponentActivity() {
         var editing by rememberSaveable { mutableStateOf<Boolean?>(null) }
         var removing by rememberSaveable { mutableStateOf(false) }
 
+        // Kept here so that the list is where you left it after the map or About.
+        val listState = rememberLazyListState()
+
         BackHandler(enabled = model.page != Page.HOME) { model.page = Page.HOME }
         when (model.page) {
             Page.ABOUT -> AboutScreen(onBack = { model.page = Page.HOME })
@@ -126,7 +130,8 @@ class MainActivity : ComponentActivity() {
                 onFixProblem = { openSettings(search.problem) },
                 onShowMap = { model.page = Page.MAP },
                 onOpenMap = { openMap(it) },
-                onOpenAbout = { model.page = Page.ABOUT }
+                onOpenAbout = { model.page = Page.ABOUT },
+                listState = listState
             )
         }
         editing?.let { edit ->
