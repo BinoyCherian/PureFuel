@@ -86,9 +86,13 @@ class MainActivity : ComponentActivity() {
         val search = model.search
         val vehicle = model.garage.current
         val here = search.here
-        val nearby = remember(search.stations, here, vehicle.fuel, model.radiusKm, model.sortBy) {
+        // "Best value" needs both figures, so another vehicle may not offer it.
+        val canCompareCost = vehicle.consumption != null && vehicle.fillLitres != null
+        val sortBy = if (model.sortBy == SortBy.COST && !canCompareCost) SortBy.PRICE else model.sortBy
+        val nearby = remember(search.stations, here, vehicle, model.radiusKm, sortBy) {
             if (here == null) emptyList()
-            else nearbyStations(search.stations, here.lat, here.lon, vehicle.fuel, model.radiusKm, model.sortBy)
+            else nearbyStations(search.stations, here.lat, here.lon, vehicle.fuel, model.radiusKm, sortBy,
+                vehicle.consumption, vehicle.fillLitres)
         }
         val outsideFrance = remember(search.stations, here) {
             here != null && search.stations.isNotEmpty() &&
@@ -118,7 +122,7 @@ class MainActivity : ComponentActivity() {
                 updating = search.updating,
                 status = search.status,
                 problem = search.problem,
-                sortBy = model.sortBy,
+                sortBy = sortBy,
                 radiusKm = model.radiusKm,
                 onSelect = { model.change(model.garage.select(it)) },
                 onAddVehicle = { editing = false },

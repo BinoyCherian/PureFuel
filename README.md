@@ -20,6 +20,7 @@ PureFuel is being built to help drivers in France quickly compare nearby fuel pr
 - In-app map with price markers and your position (MapLibre, OpenFreeMap, OpenStreetMap data)
 - Directions opened in your map app
 - Old prices flagged; add, edit and remove vehicles
+- Optional consumption and usual fill per vehicle, to rank stations by real cost including the drive there and back
 - Portrait and landscape layouts
 
 ## Build

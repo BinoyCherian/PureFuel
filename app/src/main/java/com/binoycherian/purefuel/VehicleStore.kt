@@ -4,7 +4,13 @@ import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal data class Vehicle(val name: String, val type: String, val fuel: String)
+internal data class Vehicle(
+    val name: String, val type: String, val fuel: String,
+    /** Litres per 100 km. */
+    val consumption: Double? = null,
+    /** Litres usually bought at each stop. */
+    val fillLitres: Double? = null
+)
 
 internal data class Garage(
     val vehicles: List<Vehicle> = listOf(Vehicle("My car", "Car", "Gazole")),
@@ -24,13 +30,18 @@ internal data class Garage(
     }
 }
 
+private fun JSONObject.number(key: String) = optDouble(key).takeIf { it.isFinite() && it > 0 }
+
 internal class VehicleStore(private val preferences: SharedPreferences) {
     /** Falls back to the default car when nothing valid is saved. */
     fun load(): Garage = runCatching {
         val array = JSONArray(preferences.getString("vehicles", null)!!)
         val vehicles = (0 until array.length()).map { i ->
             val o = array.getJSONObject(i)
-            Vehicle(o.getString("name"), o.getString("type"), o.getString("fuel"))
+            Vehicle(
+                o.getString("name"), o.getString("type"), o.getString("fuel"),
+                o.number("consumption"), o.number("fillLitres")
+            )
         }
         require(vehicles.isNotEmpty())
         Garage(vehicles).select(preferences.getInt("selected", 0))
@@ -39,7 +50,9 @@ internal class VehicleStore(private val preferences: SharedPreferences) {
     fun save(garage: Garage) {
         val array = JSONArray()
         garage.vehicles.forEach {
-            array.put(JSONObject().put("name", it.name).put("type", it.type).put("fuel", it.fuel))
+            // put() leaves the key out when the value is null.
+            array.put(JSONObject().put("name", it.name).put("type", it.type).put("fuel", it.fuel)
+                .put("consumption", it.consumption).put("fillLitres", it.fillLitres))
         }
         preferences.edit().putString("vehicles", array.toString()).putInt("selected", garage.selected).apply()
     }

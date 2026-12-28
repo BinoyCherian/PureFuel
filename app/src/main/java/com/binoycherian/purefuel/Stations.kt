@@ -20,9 +20,13 @@ internal data class Station(
     val lat: Double, val lon: Double, val prices: List<FuelPrice>, val outOfStock: Set<String>
 )
 
-internal data class NearbyStation(val station: Station, val price: FuelPrice, val km: Double)
+internal data class NearbyStation(
+    val station: Station, val price: FuelPrice, val km: Double,
+    /** Euros for the fill plus the fuel burned driving there and back; null without the vehicle's figures. */
+    val cost: Double? = null
+)
 
-internal enum class SortBy { PRICE, DISTANCE }
+internal enum class SortBy { PRICE, DISTANCE, COST }
 
 /**
  * Reads the official instant feed. The XML declares its own encoding (ISO-8859-1),
@@ -150,17 +154,22 @@ internal fun normalizeFuel(raw: String): String = when (raw.trim().lowercase()) 
 
 internal fun nearbyStations(
     stations: List<Station>, lat: Double, lon: Double, fuel: String,
-    radiusKm: Int, sortBy: SortBy
+    radiusKm: Int, sortBy: SortBy, consumption: Double? = null, fillLitres: Double? = null
 ): List<NearbyStation> {
     val inRange = stations.mapNotNull { station ->
         val price = station.prices.firstOrNull { it.fuel == fuel }
         if (price == null || fuel in station.outOfStock) return@mapNotNull null
         val km = distanceKm(lat, lon, station.lat, station.lon)
-        if (km > radiusKm) null else NearbyStation(station, price, km)
+        if (km > radiusKm) return@mapNotNull null
+        val cost = if (consumption == null || fillLitres == null) null
+        else price.value * (fillLitres + 2 * km * consumption / 100)
+        NearbyStation(station, price, km, cost)
     }
     val order = when (sortBy) {
         SortBy.PRICE -> compareBy<NearbyStation>({ it.price.value }, { it.km })
         SortBy.DISTANCE -> compareBy<NearbyStation>({ it.km }, { it.price.value })
+        // Without the vehicle's figures there is no cost, so this is the price order.
+        SortBy.COST -> compareBy<NearbyStation>({ it.cost ?: it.price.value }, { it.km })
     }
     // Every match, so that summaries are right; the list itself shows only the first ones.
     return inRange.sortedWith(order)
