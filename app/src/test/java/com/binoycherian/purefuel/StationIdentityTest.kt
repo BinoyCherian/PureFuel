@@ -2,7 +2,6 @@ package com.binoycherian.purefuel
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Test
 
 class StationIdentityTest {
@@ -41,7 +40,7 @@ class StationIdentityTest {
 
     @Test fun keepsOfficialStationWhenNoOsmMatches() {
         val original = station()
-        assertSame(listOf(original), StationIdentity.match(listOf(original), emptyList()))
+        assertEquals(listOf(original), StationIdentity.match(listOf(original), emptyList()))
     }
 
     @Test fun cacheRoundTripKeepsOptionalStationIdentity() {
