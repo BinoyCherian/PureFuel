@@ -47,7 +47,7 @@ import java.util.Locale
 
 internal val Night = Color(0xFF080C0A)
 internal val Panel = Color(0xFF121A16)
-internal val Green = Color(0xFF69E6A4)
+internal val Accent = Color(0xFFFFD23F)
 internal val Muted = Color(0xFF91A198)
 internal val Amber = Color(0xFFE6B45C)
 
@@ -98,7 +98,7 @@ internal fun HomeScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("PURE", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
-                    Text("FUEL", color = Green, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
+                    Text("FUEL", color = Accent, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
                 }
                 Text(stringResource(R.string.home_prices_nearby), color = Muted, fontSize = 10.sp)
             }
@@ -107,7 +107,7 @@ internal fun HomeScreen(
                 onClick = onAddVehicle,
                 shape = RoundedCornerShape(14.dp),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Green)
+                colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Accent)
             ) { Text(stringResource(R.string.add_vehicle_button), fontWeight = FontWeight.SemiBold) }
         }
     }
@@ -119,7 +119,7 @@ internal fun HomeScreen(
                 Text(stringResource(R.string.home_vehicle_label), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onEditVehicle, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                    Text(stringResource(R.string.edit), color = Green, fontSize = 12.sp)
+                    Text(stringResource(R.string.edit), color = Accent, fontSize = 12.sp)
                 }
                 if (vehicles.size > 1) TextButton(onClick = onRemoveVehicle, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
                     Text(stringResource(R.string.remove), color = Muted, fontSize = 12.sp)
@@ -134,14 +134,14 @@ internal fun HomeScreen(
                     Surface(
                         onClick = { onSelect(index) },
                         shape = RoundedCornerShape(14.dp),
-                        color = if (active) Green.copy(alpha = 0.13f) else Panel,
+                        color = if (active) Accent.copy(alpha = 0.13f) else Panel,
                         border = androidx.compose.foundation.BorderStroke(
                             if (active) 1.5.dp else 1.dp,
-                            if (active) Green else Muted.copy(alpha = 0.22f)
+                            if (active) Accent else Muted.copy(alpha = 0.22f)
                         )
                     ) {
                         Column(Modifier.widthIn(min = 116.dp).padding(horizontal = 13.dp, vertical = 9.dp)) {
-                            Text(item.name, color = if (active) Green else Color.White,
+                            Text(item.name, color = if (active) Accent else Color.White,
                                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             Text("${typeName(item.type)} · ${item.fuel}", color = Muted, fontSize = 10.sp, maxLines = 1)
                         }
@@ -159,7 +159,7 @@ internal fun HomeScreen(
                     onClick = onRefresh, enabled = !loading,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Night)
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Night)
                 ) {
                     Text(
                         if (loading) stringResource(R.string.searching) else stringResource(R.string.find_fuel),
@@ -178,13 +178,13 @@ internal fun HomeScreen(
                         onClick = onRefresh, enabled = !loading,
                         shape = RoundedCornerShape(13.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Green)
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Accent)
                     ) {
                         Text(if (loading) stringResource(R.string.home_updating) else stringResource(R.string.home_refresh_button), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                     }
                 }
             }
-            if (loading || updating) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("progress"), color = Green)
+            if (loading || updating) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("progress"), color = Accent)
             if (problem == Problem.PERMISSION_DENIED || problem == Problem.LOCATION_OFF) {
                 OutlinedButton(onClick = onFixProblem, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
                     Text(stringResource(R.string.open_settings), color = Amber)
@@ -310,7 +310,7 @@ internal fun HomeScreen(
                         Modifier.weight(1f).fillMaxWidth().testTag("results"),
                         state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        item(key = "results") { Results() }
+                        Results()
                         item(key = "footer") { Footer() }
                     }
                 }
@@ -330,7 +330,7 @@ private fun Chips(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) 
                 shape = RoundedCornerShape(24.dp),
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = Panel, labelColor = Color.White,
-                    selectedContainerColor = Green, selectedLabelColor = Night
+                    selectedContainerColor = Accent, selectedLabelColor = Night
                 )
             )
         }
@@ -368,7 +368,7 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Icon(painterResource(R.drawable.ic_fuel_station), contentDescription = stringResource(R.string.station_icon_description),
-                tint = Green, modifier = Modifier.size(24.dp))
+                tint = Accent, modifier = Modifier.size(24.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2)
@@ -382,10 +382,10 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit) {
             item.cost?.let { Text(stringResource(R.string.cost_with_drive, money(it)), color = Muted, fontSize = 10.sp) }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(price(item.price.value), color = Green, fontSize = if (largeText) 19.sp else 22.sp,
+            Text(price(item.price.value), color = Accent, fontSize = if (largeText) 19.sp else 22.sp,
                 fontWeight = FontWeight.ExtraBold, maxLines = 1)
             Text(distance(item.km), color = Color.White.copy(alpha = 0.82f), fontSize = 11.sp)
-            Text(stringResource(R.string.directions), color = Green, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.directions), color = Accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -424,7 +424,7 @@ internal fun AboutScreen(onBack: () -> Unit) {
                         Text(
                             buildAnnotatedString {
                                 append("PURE")
-                                withStyle(SpanStyle(color = Green, fontWeight = FontWeight.Bold)) { append("FUEL") }
+                                withStyle(SpanStyle(color = Accent, fontWeight = FontWeight.Bold)) { append("FUEL") }
                             },
                             fontSize = 24.sp, fontWeight = FontWeight.Light, letterSpacing = 7.sp
                         )
@@ -468,7 +468,7 @@ private fun AboutLink(icon: Int, title: String, detail: String? = null, onClick:
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = Green, modifier = Modifier.size(20.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = Accent, modifier = Modifier.size(20.dp))
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 15.sp)
             if (detail != null) Text(detail, color = Muted, fontSize = 12.sp)

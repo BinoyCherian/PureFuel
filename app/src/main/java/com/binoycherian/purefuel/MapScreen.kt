@@ -58,7 +58,7 @@ internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.map_title), color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             TextButton(onClick = onExpand, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                Text(stringResource(R.string.map_expand), color = Green, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.map_expand), color = Accent, fontWeight = FontWeight.SemiBold)
             }
         }
         Box(
@@ -81,7 +81,7 @@ internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> 
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(painterResource(R.drawable.ic_fuel_station), contentDescription = null,
-                        tint = Green, modifier = Modifier.size(30.dp))
+                        tint = Accent, modifier = Modifier.size(30.dp))
                     Text(stringResource(R.string.map_nearby_title), color = Color.White, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(R.string.map_find_hint), color = Muted, fontSize = 12.sp)
                 }
@@ -247,7 +247,7 @@ private fun addLayers(style: Style, labels: Boolean) {
             PropertyFactory.circleStrokeColor(ring.toArgb())
         ))
     }
-    dot("stations", Green, Night, 7f)
+    dot("stations", Accent, Night, 7f)
     dot("here", Color.White, Color(0xFF3A8DFF), 7f)
     if (labels) style.addLayer(SymbolLayer("prices", "stations").withProperties(
         PropertyFactory.textField(Expression.get("label")),

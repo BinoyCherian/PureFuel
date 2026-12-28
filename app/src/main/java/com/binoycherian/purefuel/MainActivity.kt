@@ -107,7 +107,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
-                background = Night, surface = Panel, primary = Green,
+                background = Night, surface = Panel, primary = Accent,
                 onBackground = Color(0xFFF2F7F4), onSurface = Color(0xFFF2F7F4)
             )) { App() }
         }
