@@ -3,6 +3,11 @@ package com.binoycherian.purefuel
 import org.xml.sax.Attributes
 import org.xml.sax.helpers.DefaultHandler
 import java.io.InputStream
+import java.net.URLEncoder
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 import javax.xml.parsers.SAXParserFactory
 import kotlin.math.*
 
@@ -111,7 +116,7 @@ internal fun normalizeFuel(raw: String): String = when (raw.trim().lowercase()) 
 
 internal fun nearbyStations(
     stations: List<Station>, lat: Double, lon: Double, fuel: String,
-    radiusKm: Int, sortBy: SortBy, limit: Int = 30
+    radiusKm: Int, sortBy: SortBy
 ): List<NearbyStation> {
     val inRange = stations.mapNotNull { station ->
         val price = station.prices.firstOrNull { it.fuel == fuel }
@@ -123,7 +128,8 @@ internal fun nearbyStations(
         SortBy.PRICE -> compareBy<NearbyStation>({ it.price.value }, { it.km })
         SortBy.DISTANCE -> compareBy<NearbyStation>({ it.km }, { it.price.value })
     }
-    return inRange.sortedWith(order).take(limit)
+    // Every match, so that summaries are right; the list itself shows only the first ones.
+    return inRange.sortedWith(order)
 }
 
 internal fun distanceKm(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double {
@@ -132,4 +138,35 @@ internal fun distanceKm(aLat: Double, aLon: Double, bLat: Double, bLon: Double):
     val a = sin(dLat / 2).pow(2) +
         cos(Math.toRadians(aLat)) * cos(Math.toRadians(bLat)) * sin(dLon / 2).pow(2)
     return 6371.0 * 2 * atan2(sqrt(a), sqrt(1 - a))
+}
+
+internal const val OLD_PRICE_DAYS = 7L
+
+private val FEED_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.US)
+private val SHOWN_DATE = DateTimeFormatter.ofPattern("d MMM · HH:mm", Locale.UK)
+
+private fun priceTime(updated: String): LocalDateTime? =
+    runCatching { LocalDateTime.parse(updated.trim().replace('T', ' '), FEED_DATE) }.getOrNull()
+
+internal fun formatUpdated(updated: String): String = priceTime(updated)?.format(SHOWN_DATE) ?: updated
+
+/** Whole days since the price was declared, or null when the date cannot be read. */
+internal fun priceAgeDays(updated: String, now: LocalDateTime): Long? =
+    priceTime(updated)?.let { ChronoUnit.DAYS.between(it, now) }
+
+/** A `geo:` link. Coordinates are never written in scientific notation. */
+internal fun mapUri(station: Station): String {
+    val point = String.format(Locale.US, "%.6f,%.6f", station.lat, station.lon)
+    val label = URLEncoder.encode(station.city.ifBlank { station.address }, "UTF-8").replace("+", "%20")
+    return "geo:$point?q=$point($label)"
+}
+
+/** The stations as GeoJSON points for the map. */
+internal fun stationsGeoJson(items: List<NearbyStation>): String {
+    val features = items.joinToString(",") {
+        val label = String.format(Locale.FRANCE, "%.3f €", it.price.value)
+        """{"type":"Feature","properties":{"id":"${it.station.id.filter(Char::isLetterOrDigit)}","label":"$label"},""" +
+            """"geometry":{"type":"Point","coordinates":[${it.station.lon},${it.station.lat}]}}"""
+    }
+    return """{"type":"FeatureCollection","features":[$features]}"""
 }

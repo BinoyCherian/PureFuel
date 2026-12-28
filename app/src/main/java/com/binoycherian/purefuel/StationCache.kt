@@ -2,11 +2,9 @@ package com.binoycherian.purefuel
 
 import org.json.JSONArray
 import org.json.JSONObject
-
-internal data class StationCacheSnapshot(
-    val stations: List<Station>,
-    val fetchedAtMillis: Long
-)
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 internal object StationCache {
     const val SCHEMA_VERSION = 1
@@ -83,4 +81,22 @@ internal object StationCache {
     fun isStale(fetchedAtMillis: Long, nowMillis: Long): Boolean =
         fetchedAtMillis <= 0L || nowMillis - fetchedAtMillis >= MAX_AGE_MILLIS ||
             fetchedAtMillis > nowMillis + 5L * 60L * 1000L
+}
+
+internal class FileSnapshotStore(private val directory: File) : SnapshotStore {
+    private val file = File(directory, "stations-cache.json")
+
+    /** A damaged file is deleted, so that the next download replaces it. */
+    override fun load(): StationCacheSnapshot? = runCatching {
+        if (file.exists()) StationCache.decode(file.readText()) else null
+    }.getOrElse {
+        file.delete()
+        null
+    }
+
+    override fun save(snapshot: StationCacheSnapshot) {
+        val temporary = File(directory, "stations-cache.json.tmp")
+        temporary.writeText(StationCache.encode(snapshot), Charsets.UTF_8)
+        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
 }

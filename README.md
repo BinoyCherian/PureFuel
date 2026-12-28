@@ -17,7 +17,9 @@ PureFuel is being built to help drivers in France quickly compare nearby fuel pr
 - Nearby stations with official prices, sorted **Cheapest** or **Closest**
 - Search radius of 5, 10, 20 or 50 km
 - Several vehicle profiles, each with its own fuel; tap to switch
-- Station location opened in your map app
+- In-app map with price markers and your position (MapLibre, OpenFreeMap, OpenStreetMap data)
+- Directions opened in your map app
+- Old prices flagged; add, edit and remove vehicles
 - Portrait and landscape layouts
 
 ## Build
@@ -33,8 +35,8 @@ Release builds are signed only when `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_P
 
 | Command | Covers |
 | --- | --- |
-| `./gradlew testDebugUnitTest` | Feed parsing, encoding, closures, shortages, sorting, radius |
-| `./gradlew connectedDebugAndroidTest` | Adding, switching and removing vehicles, saved selection, landscape, result sorting and radius, About, JSON cache round-trip and freshness |
+| `./gradlew testDebugUnitTest` | Feed parsing and download, encoding, closures, shortages, sorting, radius, search and cache states, map data |
+| `./gradlew connectedDebugAndroidTest` | Adding, switching and removing vehicles, landscape, large text, results, empty and loading states, map screen, About, JSON cache |
 
 Real GPS reception, the permission dialog, the live feed and the map app still need checking on a phone.
 

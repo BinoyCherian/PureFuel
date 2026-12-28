@@ -3,6 +3,7 @@ package com.binoycherian.purefuel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDateTime
 
 private const val NOW = "2026-12-28T12:00:00"
 
@@ -103,5 +104,55 @@ class StationsTest {
         fun ids(sort: SortBy) = nearbyStations(stations, 48.85, 2.35, "Gazole", 10, sort).map { it.station.id }
         assertEquals(listOf("cheap", "near"), ids(SortBy.PRICE))
         assertEquals(listOf("near", "cheap"), ids(SortBy.DISTANCE))
+    }
+
+    @Test fun futureClosureAndShortageAreIgnored() {
+        val station = parse(station("1",
+            """<fermeture type="T" debut="2027-01-01T00:00:00" fin=""/>
+               <rupture nom="Gazole" debut="2027-01-01T00:00:00" fin=""/>""")).single()
+        assertEquals(emptySet<String>(), station.outOfStock)
+    }
+
+    @Test fun selectedFuelSkipsMissingAndOutOfStock() {
+        val stations = parse(
+            station("ok"),
+            station("out", """<rupture nom="Gazole" debut="2026-12-01T00:00:00" fin=""/>"""),
+            station("other").replace("Gazole", "SP98")
+        )
+        fun ids(fuel: String) = nearbyStations(stations, 48.85, 2.35, fuel, 10, SortBy.PRICE).map { it.station.id }
+        assertEquals(listOf("ok"), ids("Gazole"))
+        assertEquals(listOf("other"), ids("SP98"))
+    }
+
+    @Test fun cheapestIsNotLostBeyondThirtyStations() {
+        val near = (1..35).map { station("n$it", price = "1.900") }
+        val cheap = station("cheap", price = "1.500", latitude = "4890000")
+        val found = nearbyStations(parse(*(near + cheap).toTypedArray()), 48.85, 2.35, "Gazole", 10, SortBy.DISTANCE)
+        assertEquals(36, found.size)
+        assertEquals(1.5, found.minOf { it.price.value }, 0.0001)
+    }
+
+    @Test fun equalPricesSortByDistance() {
+        val stations = parse(station("far", latitude = "4890000"), station("near"))
+        val ids = nearbyStations(stations, 48.85, 2.35, "Gazole", 10, SortBy.PRICE).map { it.station.id }
+        assertEquals(listOf("near", "far"), ids)
+    }
+
+    @Test fun priceAgeAndDateAreReadable() {
+        val now = LocalDateTime.of(2026, 12, 28, 12, 0)
+        assertEquals(10L, priceAgeDays("2026-12-18 08:00:00", now))
+        assertEquals(null, priceAgeDays("unknown", now))
+        assertEquals("unknown", formatUpdated("unknown"))
+    }
+
+    @Test fun mapLinkEncodesCityAndAvoidsExponents() {
+        val station = parse(station("1")).single().copy(lon = 0.00001, city = "Saint Lô (A)")
+        assertEquals("geo:48.850000,0.000010?q=48.850000,0.000010(Saint%20L%C3%B4%20%28A%29)", mapUri(station))
+    }
+
+    @Test fun mapDataHasOnePointPerStation() {
+        val json = stationsGeoJson(nearbyStations(parse(station("1")), 48.85, 2.35, "Gazole", 10, SortBy.PRICE))
+        assertTrue(json.contains(""""id":"1""""))
+        assertTrue(json.contains(""""coordinates":[2.35,48.85]"""))
     }
 }

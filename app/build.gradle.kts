@@ -56,6 +56,8 @@ kotlin {
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.activity:activity-compose:1.10.0")
+    // OpenGL build, as in PureSpeed: works on older phones and emulators without Vulkan.
+    implementation("org.maplibre.gl:android-sdk-opengl:13.6.1")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")

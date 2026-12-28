@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -85,6 +86,7 @@ class MainActivityUiTest {
         compose.onNodeWithText("Remove").assertDoesNotExist()
         addE85Vehicle()
         compose.onNodeWithText("Remove").performClick()
+        compose.onNodeWithText("REMOVE").performClick()
         compose.onNodeWithText("Car · Gazole").assertIsDisplayed()
         compose.onNodeWithText("Work van").assertDoesNotExist()
         compose.onNodeWithText("Remove").assertDoesNotExist()
@@ -108,6 +110,33 @@ class MainActivityUiTest {
 
         rotate(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, Configuration.ORIENTATION_PORTRAIT)
         compose.onNodeWithText("Car · Gazole").assertIsDisplayed()
+    }
+
+    @Test
+    fun editingAVehicleChangesItsFuel() {
+        compose.onNodeWithText("Edit").performClick()
+        compose.onNodeWithText("Fuel: Gazole").performScrollTo().performClick()
+        compose.onNodeWithText("SP98").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Car · SP98").assertIsDisplayed()
+    }
+
+    @Test
+    fun aboutSurvivesRecreation() {
+        compose.onNodeWithContentDescription("About").performClick()
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+        compose.onNodeWithText("No ads. Ever.").assertExists()
+    }
+
+    @Test
+    fun corruptSavedVehiclesFallBackAndSelectionIsClamped() {
+        val preferences = context.getSharedPreferences("purefuel", Context.MODE_PRIVATE)
+        preferences.edit().putString("vehicles", "broken").commit()
+        assertEquals(Garage(), VehicleStore(preferences).load())
+        VehicleStore(preferences).save(Garage())
+        preferences.edit().putInt("selected", 9).commit()
+        assertEquals(0, VehicleStore(preferences).load().selected)
     }
 
     @Test
