@@ -12,13 +12,35 @@ PureFuel is being built to help drivers in France quickly compare nearby fuel pr
 - Location is requested only when the user asks to find nearby stations.
 - No invented fuel prices: prices must come from a public source and display their update time.
 
-## Current status
+## Features
 
-The first commit establishes the Android app foundation and a simple single-screen interface. Live station data and map navigation are not connected yet.
+- Nearby stations with official prices, sorted **Cheapest** or **Closest**
+- Search radius of 5, 10, 20 or 50 km
+- Several vehicle profiles, each with its own fuel; tap to switch
+- In-app map with price markers and your position (MapLibre, OpenFreeMap, OpenStreetMap data)
+- Directions opened in your map app
+- Old prices flagged; add, edit and remove vehicles
+- Portrait and landscape layouts
 
 ## Build
 
-Open this repository in Android Studio and sync the Gradle project. The project uses Kotlin and Jetpack Compose.
+```sh
+./gradlew assembleDebug            # debug APK
+./gradlew assembleRelease bundleRelease
+```
+
+Release builds are signed only when `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` are all set. In GitHub Actions, add `ANDROID_KEYSTORE_BASE64` plus the last three as repository secrets.
+
+## Tests
+
+| Command | Covers |
+| --- | --- |
+| `./gradlew testDebugUnitTest` | Feed parsing and download, encoding, closures, shortages, sorting, radius, search and cache states, map data |
+| `./gradlew connectedDebugAndroidTest` | Adding, switching and removing vehicles, landscape, large text, results, empty and loading states, map screen, About, JSON cache |
+
+Real GPS reception, the permission dialog, the live feed and the map app still need checking on a phone.
+
+Emulator tests run in GitHub Actions on Android 14 to 17 (API 34 to 37).
 
 ## Data source
 
@@ -31,7 +53,11 @@ https://www.prix-carburants.gouv.fr/rubrique/opendata/
 PureFuel downloads the official French government instant fuel-price feed:
 https://donnees.roulez-eco.fr/opendata/instantane
 
-The feed is a ZIP containing XML. The app reads station coordinates, prices, price update timestamps and reported stock-outs on-device. Prices are attributed to the station's declared update time; a feed download time is not presented as the price update time.
+The feed is a ZIP containing XML. On first launch, PureFuel downloads it directly from the government source, parses it on the phone and saves validated station data as a local JSON cache. No backend or third-party API is involved.
+
+On later launches, saved prices are available immediately. The app refreshes the cache automatically when it is missing or at least 24 hours old, and the Find nearby fuel action also requests a refresh. If the network is unavailable, the last valid cache remains available. A failed or empty download never replaces good cached data. The cache and its update timestamp stay in the app's private storage.
+
+The app reads station coordinates, prices, price update timestamps and reported stock-outs on-device. Prices are attributed to the station's declared update time; a feed download time is not presented as the price update time.
 
 The official dataset does not publish station brand/name, so PureFuel displays the city and address rather than inventing a brand.
 

@@ -7,27 +7,34 @@ import android.location.LocationManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 
 private const val TIMEOUT_MS = 15_000L
 
+private fun Location.toFix() =
+    Fix(latitude, longitude, (SystemClock.elapsedRealtimeNanos() - elapsedRealtimeNanos) / 1_000_000)
+
 /** One position per request: the first fresh fix, or the last known one after a timeout. */
-internal class LocationFinder(private val manager: LocationManager) {
+internal class LocationFinder(private val manager: LocationManager) : Locator {
     private val handler = Handler(Looper.getMainLooper())
     private var listener: LocationListener? = null
 
-    val searching get() = listener != null
+    private fun enabled(provider: String) = runCatching { manager.isProviderEnabled(provider) }.getOrDefault(false)
+
+    override fun isEnabled() = enabled(LocationManager.GPS_PROVIDER) || enabled(LocationManager.NETWORK_PROVIDER)
 
     @SuppressLint("MissingPermission")
-    fun find(fine: Boolean, onResult: (Location?) -> Unit) {
+    override fun find(fine: Boolean, onResult: (Fix?) -> Unit) {
         cancel()
         val providers = listOfNotNull(
             LocationManager.GPS_PROVIDER.takeIf { fine },
             LocationManager.NETWORK_PROVIDER
-        ).filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
+        ).filter(::enabled)
 
-        fun lastKnown(): Location? = providers
+        fun lastKnown(): Fix? = providers
             .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
-            .maxByOrNull { it.time }
+            .map { it.toFix() }
+            .minByOrNull { it.ageMillis }
 
         if (providers.isEmpty()) {
             onResult(null)
@@ -36,7 +43,7 @@ internal class LocationFinder(private val manager: LocationManager) {
         val callback = object : LocationListener {
             override fun onLocationChanged(location: Location) {
                 cancel()
-                onResult(location)
+                onResult(location.toFix())
             }
             // Required before Android 11.
             @Deprecated("Deprecated by Android")
@@ -57,7 +64,7 @@ internal class LocationFinder(private val manager: LocationManager) {
         }
     }
 
-    fun cancel() {
+    override fun cancel() {
         handler.removeCallbacksAndMessages(null)
         listener?.let { manager.removeUpdates(it) }
         listener = null

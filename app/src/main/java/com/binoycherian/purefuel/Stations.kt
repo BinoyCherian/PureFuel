@@ -1,8 +1,15 @@
 package com.binoycherian.purefuel
 
 import org.xml.sax.Attributes
+import org.xml.sax.InputSource
 import org.xml.sax.helpers.DefaultHandler
 import java.io.InputStream
+import java.io.StringReader
+import java.net.URLEncoder
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 import javax.xml.parsers.SAXParserFactory
 import kotlin.math.*
 
@@ -37,6 +44,9 @@ internal fun parseStations(input: InputStream, now: String): List<Station> {
         private val outOfStock = mutableSetOf<String>()
         private val text = StringBuilder()
 
+        // Never fetch anything the XML points to.
+        override fun resolveEntity(publicId: String?, systemId: String?) = InputSource(StringReader(""))
+
         override fun startElement(uri: String?, localName: String?, qName: String?, a: Attributes) {
             text.setLength(0)
             when (qName) {
@@ -51,7 +61,7 @@ internal fun parseStations(input: InputStream, now: String): List<Station> {
                 "prix" -> {
                     val fuel = a.getValue("nom").orEmpty()
                     val value = a.getValue("valeur")?.replace(',', '.')?.toDoubleOrNull()
-                    if (fuel.isNotBlank() && value != null && value > 0) {
+                    if (fuel.isNotBlank() && value != null && value.isFinite() && value > 0) {
                         prices.add(FuelPrice(normalizeFuel(fuel), value, a.getValue("maj").orEmpty()))
                     }
                 }
@@ -79,14 +89,46 @@ internal fun parseStations(input: InputStream, now: String): List<Station> {
             when (qName) {
                 "adresse" -> address = text.toString().trim()
                 "ville" -> city = text.toString().trim()
-                "pdv" -> if (!closed && id.isNotBlank() && lat != 0.0 && lon != 0.0) {
+                "pdv" -> if (!closed && id.isNotBlank() &&
+                    lat in -90.0..90.0 && lon in -180.0..180.0 &&
+                    lat != 0.0 && lon != 0.0
+                ) {
                     result.add(Station(id, address, city, postcode, lat, lon, prices.toList(), outOfStock.toSet()))
                 }
             }
         }
     }
-    SAXParserFactory.newInstance().newSAXParser().parse(input, handler)
+    val factory = SAXParserFactory.newInstance()
+    factory.setFeature("http://xml.org/sax/features/external-general-entities", false)
+    factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+    // Android's parser does not know these two names and throws.
+    try {
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+    } catch (_: Exception) {
+    }
+    try {
+        factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
+    } catch (_: Exception) {
+    }
+    factory.newSAXParser().parse(withDeclaredEncoding(input), handler)
     return result
+}
+
+// Android's parser assumes UTF-8 unless told otherwise, even when the XML declares its encoding.
+private fun withDeclaredEncoding(input: InputStream): InputSource {
+    val buffered = input.buffered()
+    buffered.mark(200)
+    val head = ByteArray(200)
+    var size = 0
+    while (size < head.size) {
+        val read = buffered.read(head, size, head.size - size)
+        if (read < 0) break
+        size += read
+    }
+    buffered.reset()
+    val declared = Regex("""<\?xml[^>]*encoding=["']([A-Za-z0-9._-]+)["']""")
+        .find(String(head, 0, size, Charsets.ISO_8859_1))
+    return InputSource(buffered).apply { encoding = declared?.groupValues?.get(1) ?: "UTF-8" }
 }
 
 private fun isOngoing(start: String?, end: String?, now: String): Boolean {
@@ -108,7 +150,7 @@ internal fun normalizeFuel(raw: String): String = when (raw.trim().lowercase()) 
 
 internal fun nearbyStations(
     stations: List<Station>, lat: Double, lon: Double, fuel: String,
-    radiusKm: Int, sortBy: SortBy, limit: Int = 30
+    radiusKm: Int, sortBy: SortBy
 ): List<NearbyStation> {
     val inRange = stations.mapNotNull { station ->
         val price = station.prices.firstOrNull { it.fuel == fuel }
@@ -120,7 +162,8 @@ internal fun nearbyStations(
         SortBy.PRICE -> compareBy<NearbyStation>({ it.price.value }, { it.km })
         SortBy.DISTANCE -> compareBy<NearbyStation>({ it.km }, { it.price.value })
     }
-    return inRange.sortedWith(order).take(limit)
+    // Every match, so that summaries are right; the list itself shows only the first ones.
+    return inRange.sortedWith(order)
 }
 
 internal fun distanceKm(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double {
@@ -129,4 +172,35 @@ internal fun distanceKm(aLat: Double, aLon: Double, bLat: Double, bLon: Double):
     val a = sin(dLat / 2).pow(2) +
         cos(Math.toRadians(aLat)) * cos(Math.toRadians(bLat)) * sin(dLon / 2).pow(2)
     return 6371.0 * 2 * atan2(sqrt(a), sqrt(1 - a))
+}
+
+internal const val OLD_PRICE_DAYS = 7L
+
+private val FEED_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.US)
+private val SHOWN_DATE = DateTimeFormatter.ofPattern("d MMM · HH:mm", Locale.UK)
+
+private fun priceTime(updated: String): LocalDateTime? =
+    runCatching { LocalDateTime.parse(updated.trim().replace('T', ' '), FEED_DATE) }.getOrNull()
+
+internal fun formatUpdated(updated: String): String = priceTime(updated)?.format(SHOWN_DATE) ?: updated
+
+/** Whole days since the price was declared, or null when the date cannot be read. */
+internal fun priceAgeDays(updated: String, now: LocalDateTime): Long? =
+    priceTime(updated)?.let { ChronoUnit.DAYS.between(it, now) }
+
+/** A `geo:` link. Coordinates are never written in scientific notation. */
+internal fun mapUri(station: Station): String {
+    val point = String.format(Locale.US, "%.6f,%.6f", station.lat, station.lon)
+    val label = URLEncoder.encode(station.city.ifBlank { station.address }, "UTF-8").replace("+", "%20")
+    return "geo:$point?q=$point($label)"
+}
+
+/** The stations as GeoJSON points for the map. */
+internal fun stationsGeoJson(items: List<NearbyStation>): String {
+    val features = items.joinToString(",") {
+        val label = String.format(Locale.FRANCE, "%.3f €", it.price.value)
+        """{"type":"Feature","properties":{"id":"${it.station.id.filter(Char::isLetterOrDigit)}","label":"$label"},""" +
+            """"geometry":{"type":"Point","coordinates":[${it.station.lon},${it.station.lat}]}}"""
+    }
+    return """{"type":"FeatureCollection","features":[$features]}"""
 }
