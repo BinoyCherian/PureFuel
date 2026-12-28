@@ -96,8 +96,11 @@ internal fun HomeScreen(
                 Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpenAbout)
                     .semantics { contentDescription = "About" }
             ) {
-                Text("PURE", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("FUEL", color = Green, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("PURE", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
+                    Text("FUEL", color = Green, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
+                }
+                Text(stringResource(R.string.home_prices_nearby), color = Muted, fontSize = 10.sp)
             }
             TextButton(onClick = onOpenAbout) { Text(stringResource(R.string.about), color = Muted) }
             Button(
@@ -266,7 +269,7 @@ internal fun HomeScreen(
                     Garage()
                     SearchAction()
                     // The map stays pinned while the station list below it scrolls.
-                    MapPreview(here, nearby, onShowMap, mapHeight = 232)
+                    MapPreview(here, nearby, onShowMap, mapHeight = 196)
                     LazyColumn(
                         Modifier.weight(1f).fillMaxWidth().testTag("results"),
                         state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
