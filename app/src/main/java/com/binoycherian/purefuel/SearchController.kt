@@ -68,6 +68,19 @@ internal class SearchController(
         }
     }
 
+    /** Adds station names found after the prices arrived. */
+    fun identify(named: List<Station>) {
+        update(state.copy(stations = StationIdentity.carryOver(named, state.stations)))
+        // A download in progress saves them when it ends.
+        if (!state.updating) saveNames()
+    }
+
+    private fun saveNames() {
+        if (state.stations.none { StationIdentity.displayName(it) != null }) return
+        val snapshot = StationCacheSnapshot(state.stations, state.fetchedAtMillis)
+        background.execute { runCatching { store.save(snapshot) } }
+    }
+
     fun permissionDenied() =
         fail(Problem.PERMISSION_DENIED, Status.PermissionDenied)
 
@@ -112,11 +125,12 @@ internal class SearchController(
                 val locationProblem = state.problem != Problem.NONE && state.problem != Problem.DOWNLOAD
                 result.onSuccess {
                     update(state.copy(
-                        stations = it.stations, fetchedAtMillis = it.fetchedAtMillis, updating = false,
+                        stations = StationIdentity.carryOver(state.stations, it.stations), fetchedAtMillis = it.fetchedAtMillis, updating = false,
                         problem = if (locationProblem) state.problem else Problem.NONE,
                         status = if (locationProblem || state.loading) state.status
                         else Status.Downloaded(it.stations.size, it.fetchedAtMillis)
                     ))
+                    saveNames()
                 }.onFailure {
                     val message = if (state.stations.isNotEmpty()) {
                         Status.UpdateFailed(state.fetchedAtMillis)
@@ -126,6 +140,7 @@ internal class SearchController(
                         problem = if (locationProblem) state.problem else Problem.DOWNLOAD,
                         status = if (locationProblem) state.status else message
                     ))
+                    saveNames()
                 }
             }
         }

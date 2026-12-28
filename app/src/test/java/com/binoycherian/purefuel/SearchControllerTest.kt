@@ -69,6 +69,19 @@ class SearchControllerTest {
         assertEquals(listOf(station), controller.state.stations)
     }
 
+    @Test fun newPricesAndStatusUpdatesKeepStationNames() {
+        store.saved = StationCacheSnapshot(listOf(station), now - StationCache.MAX_AGE_MILLIS)
+        controller.start()
+        finish()
+        controller.identify(listOf(station.copy(osmBrand = "Brand")))
+        finish()
+        assertEquals("Brand", controller.state.stations.single().osmBrand)
+        controller.permissionDenied()
+        assertEquals("Brand", controller.state.stations.single().osmBrand)
+        while (tasks.isNotEmpty()) finish()
+        assertEquals("Brand", store.saved!!.stations.single().osmBrand)
+    }
+
     @Test fun oldOrMissingPositionIsRejected() {
         for (fix in listOf(null, Fix(48.0, 2.0, MAX_FIX_AGE_MILLIS + 1))) {
             controller.search(true)

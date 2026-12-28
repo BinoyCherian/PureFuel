@@ -1,6 +1,7 @@
 package com.binoycherian.purefuel
 
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -37,6 +38,20 @@ internal object StationIdentity {
         }
     }
 
+    /** Copies the names in [known] onto the same stations in [stations], so that new prices keep them. */
+    internal fun carryOver(known: List<Station>, stations: List<Station>): List<Station> {
+        val named = known.filter { displayName(it) != null }.associateBy { it.id }
+        if (named.isEmpty()) return stations
+        return stations.map { station ->
+            val old = named[station.id] ?: return@map station
+            station.copy(
+                osmName = old.osmName ?: station.osmName,
+                osmBrand = old.osmBrand ?: station.osmBrand,
+                osmOperator = old.osmOperator ?: station.osmOperator
+            )
+        }
+    }
+
     /** One bounded query for the user's search area, never one request per station. */
     internal fun enrich(stations: List<Station>, latitude: Double, longitude: Double, radiusKm: Int = 50): List<Station> {
         val candidates = stations.filter { distanceMetres(latitude, longitude, it.lat, it.lon) <= radiusKm * 1000.0 }
@@ -66,9 +81,12 @@ internal object StationIdentity {
             connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
             val body = "data=" + URLEncoder.encode(query, "UTF-8")
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            if (connection.responseCode !in 200..299) return emptyList()
+            // A failure must not look like "no stations", or it would not be tried again.
+            if (connection.responseCode !in 200..299) throw IOException("Overpass ${connection.responseCode}")
             val root = JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
-            val elements = root.optJSONArray("elements") ?: return emptyList()
+            // Overpass reports timeouts with status 200 and a remark.
+            if (root.optString("remark").contains("error", true)) throw IOException("Overpass query failed")
+            val elements = root.optJSONArray("elements") ?: throw IOException("Overpass sent no elements")
             return (0 until elements.length()).mapNotNull { index ->
                 val item = elements.optJSONObject(index) ?: return@mapNotNull null
                 val tags = item.optJSONObject("tags") ?: return@mapNotNull null

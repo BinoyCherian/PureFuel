@@ -19,6 +19,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,6 +31,11 @@ import java.util.concurrent.Executors
 
 internal enum class Page { HOME, MAP, ABOUT }
 
+// The default 24 sp line height spreads out the small text on the cards.
+private val compactTypography = Typography().let {
+    it.copy(bodyLarge = it.bodyLarge.copy(lineHeight = TextUnit.Unspecified, letterSpacing = 0.sp))
+}
+
 /** Keeps results and choices when Android recreates the screen. */
 internal class PureFuelModel(application: Application) : AndroidViewModel(application) {
     private val store = VehicleStore(
@@ -36,7 +44,6 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
     )
     private val worker = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
-    private val identityStore = FileSnapshotStore(application.filesDir)
     private val identityPreferences = application.getSharedPreferences("purefuel", Context.MODE_PRIVATE)
     private var identityLookupInFlight: String? = null
 
@@ -62,7 +69,7 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
         store.save(next)
     }
 
-    fun enrichIdentities(fix: Fix?, stations: List<Station>, fetchedAtMillis: Long) {
+    fun enrichIdentities(fix: Fix?, stations: List<Station>) {
         if (fix == null || stations.isEmpty()) return
         val lat = kotlin.math.round(fix.lat * 100.0) / 100.0
         val lon = kotlin.math.round(fix.lon * 100.0) / 100.0
@@ -77,12 +84,11 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
             val result = runCatching { StationIdentity.enrich(stations, lat, lon, 51) }
             handler.post {
                 identityLookupInFlight = null
+                // After onCleared, nothing can be saved.
+                if (worker.isShutdown) return@post
                 result.onSuccess { enriched ->
                     identityPreferences.edit().putString("identity_lookup_key", key).putLong("identity_lookup_at", now).apply()
-                    if (enriched != stations) {
-                        runCatching { identityStore.save(StationCacheSnapshot(enriched, fetchedAtMillis)) }
-                        if (search.fetchedAtMillis == fetchedAtMillis) search = search.copy(stations = enriched)
-                    }
+                    if (enriched != stations) controller.identify(enriched)
                 }
             }
         }
@@ -109,7 +115,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme(
                 background = Night, surface = Panel, primary = Accent,
                 onBackground = Color(0xFFF2F7F4), onSurface = Color(0xFFF2F7F4)
-            )) { App() }
+            ), typography = compactTypography) { App() }
         }
     }
 
@@ -119,7 +125,7 @@ class MainActivity : ComponentActivity() {
         val vehicle = model.garage.current
         val here = search.here
         LaunchedEffect(here, search.stations, search.fetchedAtMillis) {
-            model.enrichIdentities(here, search.stations, search.fetchedAtMillis)
+            model.enrichIdentities(here, search.stations)
         }
         // "Best value" needs both figures, so another vehicle may not offer it.
         val canCompareCost = vehicle.consumption != null && vehicle.fillLitres != null

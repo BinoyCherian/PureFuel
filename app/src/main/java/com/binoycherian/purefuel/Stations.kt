@@ -200,7 +200,9 @@ internal fun priceAgeDays(updated: String, now: LocalDateTime): Long? =
 /** A `geo:` link. Coordinates are never written in scientific notation. */
 internal fun mapUri(station: Station): String {
     val point = String.format(Locale.US, "%.6f,%.6f", station.lat, station.lon)
-    val label = URLEncoder.encode(station.city.ifBlank { station.address }, "UTF-8").replace("+", "%20")
+    val label = URLEncoder.encode(
+        StationIdentity.displayName(station) ?: station.city.ifBlank { station.address }, "UTF-8"
+    ).replace("+", "%20")
     return "geo:$point?q=$point($label)"
 }
 

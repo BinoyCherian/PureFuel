@@ -92,10 +92,11 @@ internal fun HomeScreen(
     val vehicle = vehicles.getOrNull(selected) ?: vehicles.first()
     @Composable
     fun Header() {
+        val aboutLabel = stringResource(R.string.about)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(
                 Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpenAbout)
-                    .semantics { contentDescription = "About" }
+                    .semantics { contentDescription = aboutLabel }
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("PURE", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
@@ -320,6 +321,7 @@ private fun Chips(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) 
                 onClick = { onSelect(index) },
                 label = { Text(label) },
                 shape = RoundedCornerShape(24.dp),
+                border = null,
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = Panel, labelColor = Color.White,
                     selectedContainerColor = Accent, selectedLabelColor = Night
@@ -342,13 +344,13 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit, lowe
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel)
             .border(1.5.dp, if (lowest) Accent else Color.Transparent, RoundedCornerShape(18.dp))
-            .clickable(onClickLabel = "Get directions", role = Role.Button) { onOpenMap(station) }
+            .clickable(onClickLabel = stringResource(R.string.get_directions), role = Role.Button) { onOpenMap(station) }
             .padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(Night),
+            Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Night),
             contentAlignment = Alignment.Center
         ) {
             Icon(painterResource(R.drawable.ic_fuel_station), contentDescription = stringResource(R.string.station_icon_description),
