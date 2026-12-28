@@ -59,7 +59,7 @@ internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> 
             }
         }
         Box(
-            Modifier.fillMaxWidth().height(238.dp).background(Panel, RoundedCornerShape(20.dp))
+            Modifier.fillMaxWidth().height(238.dp).clip(RoundedCornerShape(20.dp)).background(Panel)
         ) {
             if (here != null) {
                 StationMap(here, items, Modifier.fillMaxSize()) { }
