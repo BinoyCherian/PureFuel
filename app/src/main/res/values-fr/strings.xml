@@ -16,12 +16,9 @@
     <string name="add_figures_hint">Pour classer selon le coût réel, touchez Modifier et ajoutez la consommation et le plein habituel.</string>
     <string name="cost_hint">Plein plus aller-retour, à vol d’oiseau.</string>
     <string name="none_in_radius">Aucune station avec %1$s à moins de %2$d km. Élargissez le rayon.</string>
-    <string name="stat_cheapest">MOINS CHER</string>
-    <string name="stat_closest">PLUS PROCHE</string>
-    <string name="stat_found">TROUVÉES</string>
     <string name="show_on_map">Voir sur la carte ›</string>
     <string name="showing_some">%1$d stations affichées sur %2$d. La carte les montre toutes.</string>
-    <string name="footer">Distances à vol d’oiseau.\nSource : données ouvertes du gouvernement · prix-carburants.gouv.fr</string>
+    <string name="footer">Distances à vol d’oiseau.\nSource : données ouvertes du gouvernement · prix-carburants.gouv.fr\nNoms des stations : OpenStreetMap.</string>
     <string name="get_directions">Obtenir l’itinéraire</string>
     <string name="cost_with_drive">Environ %1$s trajet compris</string>
     <string name="updated_at">Mis à jour le %1$s</string>
@@ -81,18 +78,15 @@
         <item quantity="other">%1$d stations · %2$s</item>
     </plurals>
     <string name="home_vehicle_label">VOTRE VÉHICULE</string>
-    <string name="home_prices_nearby">Prix à proximité</string>
     <string name="home_updating">Mise à jour…</string>
     <string name="home_refresh_button">Actualiser</string>
     <string name="home_nearby_stations">STATIONS À PROXIMITÉ</string>
     <string name="home_found_count">%1$d trouvées</string>
-    <string name="map_title">CARTE</string>
     <string name="map_expand">Agrandir la carte</string>
     <string name="map_no_matches">Aucune station correspondante dans cette zone</string>
     <string name="map_nearby_title">Votre carte à proximité</string>
     <string name="map_find_hint">Recherchez du carburant pour afficher les stations.</string>
     <string name="station_fallback">Station-service</string>
     <string name="station_icon_description">Station-service</string>
-    <string name="station_identity_unavailable">Identité de la station indisponible</string>
-    <string name="station_osm_identity">Nom issu d’OpenStreetMap</string>
+    <string name="lowest_price">Prix le plus bas</string>
 </resources>

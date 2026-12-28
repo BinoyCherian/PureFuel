@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -49,7 +50,7 @@ internal val Night = Color(0xFF080C0A)
 internal val Panel = Color(0xFF121A16)
 internal val Accent = Color(0xFFFFD23F)
 internal val Muted = Color(0xFF91A198)
-internal val Amber = Color(0xFFE6B45C)
+internal val Amber = Color(0xFFFF8A4C)
 
 private const val LIST_LIMIT = 30
 
@@ -100,7 +101,6 @@ internal fun HomeScreen(
                     Text("PURE", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
                     Text("FUEL", color = Accent, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
                 }
-                Text(stringResource(R.string.home_prices_nearby), color = Muted, fontSize = 10.sp)
             }
             TextButton(onClick = onOpenAbout) { Text(stringResource(R.string.about), color = Muted) }
             Button(
@@ -170,9 +170,8 @@ internal fun HomeScreen(
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.home_prices_nearby), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text(status, color = if (problem == Problem.NONE) Muted else Amber,
-                            fontSize = 11.sp, maxLines = 2)
+                            fontSize = 12.sp, maxLines = 2)
                     }
                     OutlinedButton(
                         onClick = onRefresh, enabled = !loading,
@@ -244,17 +243,9 @@ internal fun HomeScreen(
                 Text(stringResource(R.string.none_in_radius, vehicle.fuel, radiusKm), color = Muted, fontSize = 13.sp)
             }
         } else {
-            item(key = "results-summary") {
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).padding(vertical = 14.dp)
-                ) {
-                    Stat(stringResource(R.string.stat_cheapest), price(nearby.minOf { it.price.value }), Modifier.weight(1f))
-                    Stat(stringResource(R.string.stat_closest), distance(nearby.minOf { it.km }), Modifier.weight(1f))
-                    Stat(stringResource(R.string.stat_found), nearby.size.toString(), Modifier.weight(1f))
-                }
-            }
+            val lowest = nearby.minOf { it.price.value }
             items(nearby.take(LIST_LIMIT)) { station ->
-                StationCard(station, onOpenMap)
+                StationCard(station, onOpenMap, lowest = station.price.value == lowest)
             }
             if (nearby.size > LIST_LIMIT) {
                 item(key = "results-limit") {
@@ -300,12 +291,13 @@ internal fun HomeScreen(
                     }
                 }
             } else {
+                val portraitMapHeight = (maxHeight.value * 0.22f).toInt().coerceIn(120, 196)
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Header()
                     Garage()
                     SearchAction()
                     // The map stays pinned while the station list below it scrolls.
-                    MapPreview(here, nearby, onShowMap, mapHeight = 196)
+                    MapPreview(here, nearby, onShowMap, mapHeight = portraitMapHeight)
                     LazyColumn(
                         Modifier.weight(1f).fillMaxWidth().testTag("results"),
                         state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -338,16 +330,7 @@ private fun Chips(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) 
 }
 
 @Composable
-private fun Stat(label: String, value: String, modifier: Modifier) {
-    Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = Muted, fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Medium)
-        Spacer(Modifier.height(4.dp))
-        Text(value, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit) {
+internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit, lowest: Boolean = false) {
     val station = item.station
     val age = priceAgeDays(item.price.updated, franceNow())
     val largeText = LocalDensity.current.fontScale > 1.3f
@@ -358,6 +341,7 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit) {
 
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel)
+            .border(1.5.dp, if (lowest) Accent else Color.Transparent, RoundedCornerShape(18.dp))
             .clickable(onClickLabel = "Get directions", role = Role.Button) { onOpenMap(station) }
             .padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -371,15 +355,12 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit) {
                 tint = Accent, modifier = Modifier.size(24.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            if (lowest) Text(stringResource(R.string.lowest_price), color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2)
             if (address.isNotBlank()) Text(address, color = Muted, fontSize = 11.sp, maxLines = 2)
-            Text(
-                if (identity == null) stringResource(R.string.station_identity_unavailable) else stringResource(R.string.station_osm_identity),
-                color = Muted, fontSize = 9.sp
-            )
-            Text(stringResource(R.string.updated_at, formatUpdated(item.price.updated)), color = Muted, fontSize = 10.sp)
+            Text(stringResource(R.string.updated_at, formatUpdated(item.price.updated)), color = Muted, fontSize = 11.sp)
             if (age != null && age > OLD_PRICE_DAYS) Text(pluralStringResource(R.plurals.old_price, age.toInt(), age.toInt()), color = Amber, fontSize = 11.sp)
-            item.cost?.let { Text(stringResource(R.string.cost_with_drive, money(it)), color = Muted, fontSize = 10.sp) }
+            item.cost?.let { Text(stringResource(R.string.cost_with_drive, money(it)), color = Muted, fontSize = 11.sp) }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(price(item.price.value), color = Accent, fontSize = if (largeText) 19.sp else 22.sp,

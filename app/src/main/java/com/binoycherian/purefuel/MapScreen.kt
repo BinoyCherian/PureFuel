@@ -55,12 +55,6 @@ private const val OFFLINE_STYLE =
 @Composable
 internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> Unit, mapHeight: Int = 220) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.map_title), color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-            TextButton(onClick = onExpand, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                Text(stringResource(R.string.map_expand), color = Accent, fontWeight = FontWeight.SemiBold)
-            }
-        }
         Box(
             Modifier.fillMaxWidth().height(mapHeight.dp).clip(RoundedCornerShape(20.dp)).background(Panel)
         ) {
@@ -86,6 +80,12 @@ internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> 
                     Text(stringResource(R.string.map_find_hint), color = Muted, fontSize = 12.sp)
                 }
             }
+            FilledTonalButton(
+                onClick = onExpand,
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(containerColor = Night.copy(alpha = 0.85f), contentColor = Accent)
+            ) { Text(stringResource(R.string.map_expand), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
         }
         Attribution()
     }
