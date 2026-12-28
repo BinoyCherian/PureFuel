@@ -113,9 +113,10 @@ internal class SearchController(
         if (state.updating) return
         update(state.copy(updating = true,
             status = if (state.stations.isEmpty()) Status.Downloading else state.status))
+        val known = state.stations
         background.execute {
             val result = runCatching {
-                StationCacheSnapshot(fetch(), clock()).also {
+                StationCacheSnapshot(StationIdentity.carryOver(known, fetch()), clock()).also {
                     // Prices that cannot be saved are still worth showing.
                     runCatching { store.save(it) }
                 }
@@ -130,7 +131,8 @@ internal class SearchController(
                         status = if (locationProblem || state.loading) state.status
                         else Status.Downloaded(it.stations.size, it.fetchedAtMillis)
                     ))
-                    saveNames()
+                    // Only when names arrived while the download ran.
+                    if (state.stations != it.stations) saveNames()
                 }.onFailure {
                     val message = if (state.stations.isNotEmpty()) {
                         Status.UpdateFailed(state.fetchedAtMillis)

@@ -39,7 +39,15 @@ class StationCacheInstrumentedTest {
     }
 
     @Test
-    fun cacheIsFreshUntilTwentyFourHoursHavePassed() {
+    fun stationsWithoutNamesRoundTrip() {
+        val station = Station("1", "", "", "", 48.85, 2.35, emptyList(), emptySet())
+        val original = StationCacheSnapshot(listOf(station), 1L)
+
+        assertEquals(original, StationCache.decode(StationCache.encode(original)))
+    }
+
+    @Test
+    fun cacheIsFreshUntilOneHourHasPassed() {
         val fetchedAt = 1_798_450_000_000L
 
         assertFalse(StationCache.isStale(fetchedAt, fetchedAt + StationCache.MAX_AGE_MILLIS - 1))

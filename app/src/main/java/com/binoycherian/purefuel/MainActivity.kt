@@ -152,7 +152,9 @@ class MainActivity : ComponentActivity() {
         }
         val outsideFrance = remember(search.stations, here) {
             here != null && search.stations.isNotEmpty() &&
-                search.stations.none { distanceKm(here.lat, here.lon, it.lat, it.lon) < 100 }
+                search.stations.none {
+                    !tooFarNorthOrSouth(here.lat, it.lat, 100) && distanceKm(here.lat, here.lon, it.lat, it.lon) < 100
+                }
         }
         // Null: closed. False: adding. True: editing the selected vehicle.
         var editing by rememberSaveable { mutableStateOf<Boolean?>(null) }

@@ -160,6 +160,7 @@ internal fun nearbyStations(
     val inRange = stations.mapNotNull { station ->
         val price = station.prices.firstOrNull { it.fuel == fuel }
         if (price == null || fuel in station.outOfStock) return@mapNotNull null
+        if (tooFarNorthOrSouth(lat, station.lat, radiusKm)) return@mapNotNull null
         val km = distanceKm(lat, lon, station.lat, station.lon)
         if (km > radiusKm) return@mapNotNull null
         val cost = if (consumption == null || fillLitres == null) null
@@ -175,6 +176,9 @@ internal fun nearbyStations(
     // Every match, so that summaries are right; the list itself shows only the first ones.
     return inRange.sortedWith(order)
 }
+
+/** A degree of latitude is over 111 km, so this never drops a station within [km]. */
+internal fun tooFarNorthOrSouth(fromLat: Double, toLat: Double, km: Int) = abs(toLat - fromLat) * 111.0 > km
 
 internal fun distanceKm(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double {
     val dLat = Math.toRadians(bLat - aLat)

@@ -245,7 +245,8 @@ internal fun HomeScreen(
             }
         } else {
             val lowest = nearby.minOf { it.price.value }
-            items(nearby.take(LIST_LIMIT)) { station ->
+            // A repeated ID would crash the list.
+            items(nearby.distinctBy { it.station.id }.take(LIST_LIMIT), key = { "station-${it.station.id}" }) { station ->
                 StationCard(station, onOpenMap, lowest = station.price.value == lowest)
             }
             if (nearby.size > LIST_LIMIT) {
