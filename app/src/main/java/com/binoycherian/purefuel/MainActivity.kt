@@ -33,6 +33,8 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
     private val store = VehicleStore(application.getSharedPreferences("purefuel", Context.MODE_PRIVATE))
     private val worker = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
+    private val identityStore = FileSnapshotStore(application.filesDir)
+    private var lastIdentityLookupKey: String? = null
 
     var search by mutableStateOf(SearchState())
         private set
@@ -54,6 +56,26 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
     fun change(next: Garage) {
         garage = next
         store.save(next)
+    }
+
+    /** Enrich nearby official stations once per approximate search area and feed snapshot. */
+    fun enrichIdentities(fix: Fix?, stations: List<Station>, fetchedAtMillis: Long) {
+        if (fix == null || stations.isEmpty()) return
+        // Round the lookup centre to roughly 1 km before sending it to the community OSM service.
+        val lat = kotlin.math.round(fix.lat * 100.0) / 100.0
+        val lon = kotlin.math.round(fix.lon * 100.0) / 100.0
+        val key = "${lat},${lon}:${fetchedAtMillis}"
+        if (lastIdentityLookupKey == key) return
+        lastIdentityLookupKey = key
+        worker.execute {
+            val enriched = runCatching { StationIdentity.enrich(stations, lat, lon, 51) }.getOrDefault(stations)
+            if (enriched !== stations && enriched != stations) {
+                runCatching { identityStore.save(StationCacheSnapshot(enriched, fetchedAtMillis)) }
+                handler.post {
+                    if (search.fetchedAtMillis == fetchedAtMillis) search = search.copy(stations = enriched)
+                }
+            }
+        }
     }
 
     override fun onCleared() {
@@ -86,6 +108,9 @@ class MainActivity : ComponentActivity() {
         val search = model.search
         val vehicle = model.garage.current
         val here = search.here
+        LaunchedEffect(here, search.stations, search.fetchedAtMillis) {
+            model.enrichIdentities(here, search.stations, search.fetchedAtMillis)
+        }
         // "Best value" needs both figures, so another vehicle may not offer it.
         val canCompareCost = vehicle.consumption != null && vehicle.fillLitres != null
         val sortBy = if (model.sortBy == SortBy.COST && !canCompareCost) SortBy.PRICE else model.sortBy
