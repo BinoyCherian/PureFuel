@@ -32,7 +32,7 @@ internal data class Garage(
 
 private fun JSONObject.number(key: String) = optDouble(key).takeIf { it.isFinite() && it > 0 }
 
-internal class VehicleStore(private val preferences: SharedPreferences) {
+internal class VehicleStore(private val preferences: SharedPreferences, private val fallback: Garage = Garage()) {
     /** Falls back to the default car when nothing valid is saved. */
     fun load(): Garage = runCatching {
         val array = JSONArray(preferences.getString("vehicles", null)!!)
@@ -45,7 +45,7 @@ internal class VehicleStore(private val preferences: SharedPreferences) {
         }
         require(vehicles.isNotEmpty())
         Garage(vehicles).select(preferences.getInt("selected", 0))
-    }.getOrDefault(Garage())
+    }.getOrDefault(fallback)
 
     fun save(garage: Garage) {
         val array = JSONArray()

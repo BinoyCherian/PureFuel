@@ -11,6 +11,8 @@
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:label="PureFuel"
+        android:localeConfig="@xml/locales_config"
+        tools:targetApi="33"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
