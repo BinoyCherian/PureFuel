@@ -193,29 +193,58 @@ internal fun HomeScreen(
         }
     }
 
-    @Composable
-    fun Results() {
+    fun androidx.compose.foundation.lazy.LazyListScope.Results() {
         if (!hasStations) return
         if (outsideFrance) {
-            Text(stringResource(R.string.outside_france), color = Amber, fontSize = 13.sp)
+            item(key = "outside-france") {
+                Text(stringResource(R.string.outside_france), color = Amber, fontSize = 13.sp)
+            }
             return
         }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.home_nearby_stations), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+
+        item(key = "results-heading") {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.home_nearby_stations),
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp
+                )
                 Text(stringResource(R.string.home_found_count, nearby.size), color = Muted, fontSize = 11.sp)
             }
-            val canCompareCost = vehicle.consumption != null && vehicle.fillLitres != null
-            val sorts = listOfNotNull(stringResource(R.string.sort_cheapest), stringResource(R.string.sort_closest), stringResource(R.string.sort_best).takeIf { canCompareCost })
+        }
+
+        val canCompareCost = vehicle.consumption != null && vehicle.fillLitres != null
+        val sorts = listOfNotNull(
+            stringResource(R.string.sort_cheapest),
+            stringResource(R.string.sort_closest),
+            stringResource(R.string.sort_best).takeIf { canCompareCost }
+        )
+        item(key = "sort-options") {
             Chips(sorts, sortBy.ordinal) { onSort(SortBy.entries[it]) }
-            Chips(radiusChoices.map { stringResource(R.string.radius, it) }, radiusChoices.indexOf(radiusKm)) { onRadius(radiusChoices[it]) }
-            if (!canCompareCost) Text(
-                stringResource(R.string.add_figures_hint),
-                color = Muted, fontSize = 11.sp
-            )
-            if (nearby.isEmpty()) {
+        }
+        item(key = "radius-options") {
+            Chips(radiusChoices.map { stringResource(R.string.radius, it) }, radiusChoices.indexOf(radiusKm)) {
+                onRadius(radiusChoices[it])
+            }
+        }
+        if (!canCompareCost) {
+            item(key = "cost-hint") {
+                Text(stringResource(R.string.add_figures_hint), color = Muted, fontSize = 11.sp)
+            }
+        }
+
+        if (nearby.isEmpty()) {
+            item(key = "empty-results") {
                 Text(stringResource(R.string.none_in_radius, vehicle.fuel, radiusKm), color = Muted, fontSize = 13.sp)
-            } else {
+            }
+        } else {
+            item(key = "results-summary") {
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).padding(vertical = 14.dp)
                 ) {
@@ -223,11 +252,18 @@ internal fun HomeScreen(
                     Stat(stringResource(R.string.stat_closest), distance(nearby.minOf { it.km }), Modifier.weight(1f))
                     Stat(stringResource(R.string.stat_found), nearby.size.toString(), Modifier.weight(1f))
                 }
-                nearby.take(LIST_LIMIT).forEach { StationCard(it, onOpenMap) }
-                if (nearby.size > LIST_LIMIT) Text(
-                    stringResource(R.string.showing_some, LIST_LIMIT, nearby.size),
-                    color = Muted, fontSize = 11.sp
-                )
+            }
+            items(nearby.take(LIST_LIMIT)) { station ->
+                StationCard(station, onOpenMap)
+            }
+            if (nearby.size > LIST_LIMIT) {
+                item(key = "results-limit") {
+                    Text(
+                        stringResource(R.string.showing_some, LIST_LIMIT, nearby.size),
+                        color = Muted,
+                        fontSize = 11.sp
+                    )
+                }
             }
         }
     }
@@ -258,7 +294,7 @@ internal fun HomeScreen(
                             Modifier.weight(1f).fillMaxWidth().testTag("results"),
                             state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            item(key = "results") { Results() }
+                            Results()
                             item(key = "footer") { Footer() }
                         }
                     }
