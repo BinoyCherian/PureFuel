@@ -30,7 +30,10 @@ internal object StationCache {
                 .put("lat", station.lat)
                 .put("lon", station.lon)
                 .put("prices", prices)
-                .put("outOfStock", stock))
+                .put("outOfStock", stock)
+                .put("osmName", station.osmName)
+                .put("osmBrand", station.osmBrand)
+                .put("osmOperator", station.osmOperator))
         }
         return JSONObject()
             .put("schemaVersion", SCHEMA_VERSION)
@@ -71,7 +74,10 @@ internal object StationCache {
                 lat,
                 lon,
                 prices,
-                stock
+                stock,
+                item.optString("osmName").takeIf { it.isNotBlank() },
+                item.optString("osmBrand").takeIf { it.isNotBlank() },
+                item.optString("osmOperator").takeIf { it.isNotBlank() }
             )
         }
         require(stations.isNotEmpty()) { "Cache contains no stations" }
