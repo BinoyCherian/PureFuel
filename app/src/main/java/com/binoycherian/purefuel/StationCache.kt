@@ -8,7 +8,8 @@ import java.nio.file.StandardCopyOption
 
 internal object StationCache {
     const val SCHEMA_VERSION = 1
-    const val MAX_AGE_MILLIS = 24L * 60L * 60L * 1000L
+    // The official feed changes every 10 minutes; an hour saves data and stays current.
+    const val MAX_AGE_MILLIS = 60L * 60L * 1000L
 
     fun encode(snapshot: StationCacheSnapshot): String {
         val stationArray = JSONArray()

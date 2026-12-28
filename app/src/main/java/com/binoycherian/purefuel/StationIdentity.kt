@@ -25,17 +25,35 @@ internal object StationIdentity {
 
     internal fun match(stations: List<Station>, places: List<Place>): List<Station> {
         if (stations.isEmpty() || places.isEmpty()) return stations
-        return stations.map { station ->
-            val closest = places.asSequence()
-                .map { it to distanceMetres(station.lat, station.lon, it.lat, it.lon) }
-                .filter { it.second <= MATCH_LIMIT_METRES }
-                .minByOrNull { it.second }?.first
-            if (closest == null) station else station.copy(
-                osmName = closest.name?.takeIf { it.isNotBlank() } ?: station.osmName,
-                osmBrand = closest.brand?.takeIf { it.isNotBlank() } ?: station.osmBrand,
-                osmOperator = closest.operator?.takeIf { it.isNotBlank() } ?: station.osmOperator
+        val pairs = stations.indices.flatMap { s ->
+            places.indices.mapNotNull { p ->
+                val metres = distanceMetres(stations[s].lat, stations[s].lon, places[p].lat, places[p].lon)
+                if (metres <= MATCH_LIMIT_METRES) Triple(s, p, metres) else null
+            }
+        }.sortedBy { it.third }
+        val matched = mutableMapOf<Int, Place>()
+        val used = mutableSetOf<Int>()
+        for ((s, p, _) in pairs) if (s !in matched && used.add(p)) matched[s] = places[p]
+        return stations.mapIndexed { index, station ->
+            val place = matched[index] ?: return@mapIndexed station
+            station.copy(
+                osmName = place.name?.takeIf { it.isNotBlank() } ?: station.osmName,
+                osmBrand = place.brand?.takeIf { it.isNotBlank() } ?: station.osmBrand,
+                osmOperator = place.operator?.takeIf { it.isNotBlank() } ?: station.osmOperator
             )
         }
+    }
+
+    private const val LOOKUP_REUSE_METRES = 10_000.0
+    private const val HOUR = 60L * 60L * 1000L
+
+    /** Whether the area around the last lookup no longer covers this one well, or is out of date. */
+    internal fun needsLookup(
+        lastLat: Double, lastLon: Double, lastAt: Long, lat: Double, lon: Double, now: Long, hasNames: Boolean
+    ): Boolean {
+        val age = now - lastAt
+        val maxAge = if (hasNames) 7 * 24 * HOUR else 12 * HOUR
+        return age < 0 || age >= maxAge || distanceMetres(lastLat, lastLon, lat, lon) > LOOKUP_REUSE_METRES
     }
 
     /** Copies the names in [known] onto the same stations in [stations], so that new prices keep them. */

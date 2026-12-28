@@ -43,4 +43,23 @@ class StationIdentityTest {
         assertEquals(listOf(original), StationIdentity.match(listOf(original), emptyList()))
     }
 
+    @Test fun onePlaceNamesOnlyTheClosestStation() {
+        val near = station()
+        val other = station(lat = 48.8572).copy(id = "456")
+        val places = listOf(StationIdentity.Place(48.8566, 2.3522, "Name", null, null))
+
+        val result = StationIdentity.match(listOf(other, near), places)
+
+        assertNull(result[0].osmName)
+        assertEquals("Name", result[1].osmName)
+    }
+
+    @Test fun namesAreOnlyLookedUpAgainAfterMovingOrAWeek() {
+        val day = 24L * 60 * 60 * 1000
+        fun needed(lat: Double, age: Long) =
+            StationIdentity.needsLookup(48.85, 2.35, 0L, lat, 2.35, age, true)
+        assertEquals(false, needed(48.86, day))
+        assertEquals(true, needed(49.0, day))
+        assertEquals(true, needed(48.85, 7 * day))
+    }
 }

@@ -103,12 +103,25 @@ class SearchControllerTest {
     @Test fun failedDownloadKeepsSavedPrices() {
         store.saved = StationCacheSnapshot(listOf(old), now)
         controller.start(); finish()
+        val savedAt = now
+        now += StationCache.MAX_AGE_MILLIS
         result = { throw FeedException(Status.Unavailable(503)) }
         controller.search(true); finish()
         assertEquals(listOf(old), controller.state.stations)
         assertEquals(listOf(old), store.saved!!.stations)
         assertEquals(Problem.DOWNLOAD, controller.state.problem)
-        assertEquals(Status.UpdateFailed(now), controller.state.status)
+        assertEquals(Status.UpdateFailed(savedAt), controller.state.status)
+    }
+
+    @Test fun recentPricesAreNotDownloadedAgain() {
+        store.saved = StationCacheSnapshot(listOf(old), now)
+        controller.start(); finish()
+        now += StationCache.MAX_AGE_MILLIS - 1
+        controller.search(true)
+        assertTrue(tasks.isEmpty())
+        now += 1
+        controller.search(true)
+        assertEquals(1, tasks.size)
     }
 
     @Test fun onlyOneDownloadRunsAtATime() {

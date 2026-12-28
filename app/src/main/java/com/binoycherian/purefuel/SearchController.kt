@@ -54,7 +54,7 @@ internal class SearchController(
     private fun fail(problem: Problem, message: Status) =
         update(state.copy(loading = false, problem = problem, status = message))
 
-    /** Loads the saved prices, and downloads new ones when they are missing or a day old. */
+    /** Loads the saved prices, and downloads new ones when they are missing or an hour old. */
     fun start() {
         background.execute {
             val cached = store.load()
@@ -84,10 +84,10 @@ internal class SearchController(
     fun permissionDenied() =
         fail(Problem.PERMISSION_DENIED, Status.PermissionDenied)
 
-    /** Finds the position and asks for new prices. */
+    /** Finds the position, and downloads prices only when the saved ones are too old. */
     fun search(fine: Boolean) {
         val current = ++request
-        download()
+        if (state.stations.isEmpty() || StationCache.isStale(state.fetchedAtMillis, clock())) download()
         if (!locator.isEnabled()) {
             fail(Problem.LOCATION_OFF, Status.LocationOff)
             return

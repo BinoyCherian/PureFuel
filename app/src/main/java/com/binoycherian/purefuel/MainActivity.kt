@@ -43,16 +43,26 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
         Garage().let { it.replaceCurrent(it.current.copy(name = application.getString(R.string.default_vehicle))) }
     )
     private val worker = Executors.newSingleThreadExecutor()
+    // Separate, so that a slow name lookup never delays prices.
+    private val identityWorker = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
-    private val identityPreferences = application.getSharedPreferences("purefuel", Context.MODE_PRIVATE)
-    private var identityLookupInFlight: String? = null
+    private val preferences = application.getSharedPreferences("purefuel", Context.MODE_PRIVATE)
+    private var identityLookupInFlight = false
 
     var search by mutableStateOf(SearchState())
         private set
     var garage by mutableStateOf(store.load())
         private set
-    var sortBy by mutableStateOf(SortBy.PRICE)
-    var radiusKm by mutableIntStateOf(10)
+    private val sortState = mutableStateOf(
+        SortBy.entries.getOrElse(preferences.getInt("sort", 0)) { SortBy.PRICE }
+    )
+    var sortBy: SortBy
+        get() = sortState.value
+        set(value) { sortState.value = value; preferences.edit().putInt("sort", value.ordinal).apply() }
+    private val radiusState = mutableIntStateOf(preferences.getInt("radius", 10))
+    var radiusKm: Int
+        get() = radiusState.intValue
+        set(value) { radiusState.intValue = value; preferences.edit().putInt("radius", value).apply() }
     var page by mutableStateOf(Page.HOME)
 
     val controller = SearchController(
@@ -75,19 +85,23 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
         val lon = kotlin.math.round(fix.lon * 100.0) / 100.0
         val key = "${lat},${lon}"
         val now = System.currentTimeMillis()
-        val previousKey = identityPreferences.getString("identity_lookup_key", null)
-        val previousAt = identityPreferences.getLong("identity_lookup_at", 0L)
-        if (identityLookupInFlight == key) return
-        if (previousKey == key && now >= previousAt && now - previousAt < 12L * 60L * 60L * 1000L) return
-        identityLookupInFlight = key
-        worker.execute {
-            val result = runCatching { StationIdentity.enrich(stations, lat, lon, 51) }
+        if (identityLookupInFlight) return
+        val previous = preferences.getString("identity_lookup_key", null)
+            ?.split(",")?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 2 }
+        val named = stations.any { StationIdentity.displayName(it) != null }
+        if (previous != null && !StationIdentity.needsLookup(
+                previous[0], previous[1], preferences.getLong("identity_lookup_at", 0L), lat, lon, now, named
+            )) return
+        identityLookupInFlight = true
+        identityWorker.execute {
+            // Wider than the largest search radius, so that moving a little needs no new lookup.
+            val result = runCatching { StationIdentity.enrich(stations, lat, lon, 60) }
             handler.post {
-                identityLookupInFlight = null
+                identityLookupInFlight = false
                 // After onCleared, nothing can be saved.
                 if (worker.isShutdown) return@post
                 result.onSuccess { enriched ->
-                    identityPreferences.edit().putString("identity_lookup_key", key).putLong("identity_lookup_at", now).apply()
+                    preferences.edit().putString("identity_lookup_key", key).putLong("identity_lookup_at", now).apply()
                     if (enriched != stations) controller.identify(enriched)
                 }
             }
@@ -97,6 +111,7 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
     override fun onCleared() {
         controller.pause()
         worker.shutdown()
+        identityWorker.shutdown()
     }
 }
 

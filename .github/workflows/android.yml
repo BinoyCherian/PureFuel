@@ -27,6 +27,8 @@ jobs:
           gradle-version: "9.9.4"
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
+      - name: Run Android lint
+        run: gradle --no-daemon lintDebug
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       # Upload-key secrets are never exposed to pull-request builds.

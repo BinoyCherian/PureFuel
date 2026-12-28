@@ -2,6 +2,8 @@ package com.binoycherian.purefuel
 
 import android.content.Intent
 import android.graphics.RectF
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
@@ -59,7 +61,7 @@ internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> 
             Modifier.fillMaxWidth().height(mapHeight.dp).clip(RoundedCornerShape(20.dp)).background(Panel)
         ) {
             if (here != null) {
-                StationMap(here, items, Modifier.fillMaxSize()) { }
+                StationMap(here, items, Modifier.fillMaxSize()) { onExpand() }
                 if (items.isEmpty()) {
                     Text(
                         stringResource(R.string.map_no_matches),
@@ -178,6 +180,18 @@ internal fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifi
                 map?.setStyle(Style.Builder().fromJson(OFFLINE_STYLE)) { addLayers(it, labels = false); style = it }
             }
         }
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val reconnect = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                mapView.post {
+                    val ready = map
+                    if (disposed || !offline || ready == null) return@post
+                    offline = false
+                    ready.setStyle(Style.Builder().fromUri(STYLE_URL)) { addLayers(it, labels = true); style = it }
+                }
+            }
+        }
+        connectivity.registerDefaultNetworkCallback(reconnect)
         mapView.getMapAsync { ready ->
             if (disposed) return@getMapAsync
             map = ready
@@ -205,6 +219,7 @@ internal fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifi
         }
         onDispose {
             disposed = true
+            connectivity.unregisterNetworkCallback(reconnect)
             lifecycle.removeObserver(observer)
             if (resumed) mapView.onPause()
             if (started) mapView.onStop()
