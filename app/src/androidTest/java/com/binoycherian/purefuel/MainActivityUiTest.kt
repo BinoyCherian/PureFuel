@@ -6,7 +6,6 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -45,7 +44,7 @@ class MainActivityUiTest {
 
     private fun addE85Vehicle() {
         compose.onNodeWithText("+ Vehicle").performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("Work van")
+        compose.onNodeWithText("Name (e.g. Family car)").performTextInput("Work van")
         compose.onNodeWithText("Fuel: Gazole").performScrollTo().performClick()
         compose.onNodeWithText("E85").performClick()
         compose.onNodeWithText("Add").performClick()
