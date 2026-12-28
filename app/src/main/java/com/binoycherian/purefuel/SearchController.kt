@@ -54,7 +54,7 @@ internal class SearchController(
     private fun fail(problem: Problem, message: Status) =
         update(state.copy(loading = false, problem = problem, status = message))
 
-    /** Loads the saved prices, and downloads new ones when they are missing or a day old. */
+    /** Loads the saved prices, and downloads new ones when they are missing or an hour old. */
     fun start() {
         background.execute {
             val cached = store.load()
@@ -68,13 +68,26 @@ internal class SearchController(
         }
     }
 
+    /** Adds station names found after the prices arrived. */
+    fun identify(named: List<Station>) {
+        update(state.copy(stations = StationIdentity.carryOver(named, state.stations)))
+        // A download in progress saves them when it ends.
+        if (!state.updating) saveNames()
+    }
+
+    private fun saveNames() {
+        if (state.stations.none { StationIdentity.displayName(it) != null }) return
+        val snapshot = StationCacheSnapshot(state.stations, state.fetchedAtMillis)
+        background.execute { runCatching { store.save(snapshot) } }
+    }
+
     fun permissionDenied() =
         fail(Problem.PERMISSION_DENIED, Status.PermissionDenied)
 
-    /** Finds the position and asks for new prices. */
+    /** Finds the position, and downloads prices only when the saved ones are too old. */
     fun search(fine: Boolean) {
         val current = ++request
-        download()
+        if (state.stations.isEmpty() || StationCache.isStale(state.fetchedAtMillis, clock())) download()
         if (!locator.isEnabled()) {
             fail(Problem.LOCATION_OFF, Status.LocationOff)
             return
@@ -100,9 +113,10 @@ internal class SearchController(
         if (state.updating) return
         update(state.copy(updating = true,
             status = if (state.stations.isEmpty()) Status.Downloading else state.status))
+        val known = state.stations
         background.execute {
             val result = runCatching {
-                StationCacheSnapshot(fetch(), clock()).also {
+                StationCacheSnapshot(StationIdentity.carryOver(known, fetch()), clock()).also {
                     // Prices that cannot be saved are still worth showing.
                     runCatching { store.save(it) }
                 }
@@ -112,11 +126,13 @@ internal class SearchController(
                 val locationProblem = state.problem != Problem.NONE && state.problem != Problem.DOWNLOAD
                 result.onSuccess {
                     update(state.copy(
-                        stations = it.stations, fetchedAtMillis = it.fetchedAtMillis, updating = false,
+                        stations = StationIdentity.carryOver(state.stations, it.stations), fetchedAtMillis = it.fetchedAtMillis, updating = false,
                         problem = if (locationProblem) state.problem else Problem.NONE,
                         status = if (locationProblem || state.loading) state.status
                         else Status.Downloaded(it.stations.size, it.fetchedAtMillis)
                     ))
+                    // Only when names arrived while the download ran.
+                    if (state.stations != it.stations) saveNames()
                 }.onFailure {
                     val message = if (state.stations.isNotEmpty()) {
                         Status.UpdateFailed(state.fetchedAtMillis)
@@ -126,6 +142,7 @@ internal class SearchController(
                         problem = if (locationProblem) state.problem else Problem.DOWNLOAD,
                         status = if (locationProblem) state.status else message
                     ))
+                    saveNames()
                 }
             }
         }

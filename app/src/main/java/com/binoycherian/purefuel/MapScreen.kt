@@ -1,7 +1,13 @@
 package com.binoycherian.purefuel
 
 import android.content.Intent
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.layout.onSizeChanged
+import android.view.ViewGroup
+import android.content.Context
 import android.graphics.RectF
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
@@ -15,6 +21,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -46,6 +53,49 @@ private const val STYLE_URL = "https://tiles.openfreemap.org/styles/dark"
 // Used without a connection: markers are still drawn, on a plain dark background and without labels.
 private const val OFFLINE_STYLE =
     """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#0d1310"}}]}"""
+
+/**
+ * Compact map that stays in the home results flow. The full-screen map remains available
+ * for exploring and tapping markers.
+ */
+@Composable
+internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> Unit, mapHeight: Int = 220) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(
+            Modifier.fillMaxWidth().height(mapHeight.dp).clip(RoundedCornerShape(20.dp)).background(Panel)
+        ) {
+            if (here != null) {
+                StationMap(here, items, Modifier.fillMaxSize()) { onExpand() }
+                if (items.isEmpty()) {
+                    Text(
+                        stringResource(R.string.map_no_matches),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)
+                            .background(Panel.copy(alpha = 0.94f), RoundedCornerShape(12.dp)).padding(10.dp),
+                        color = Muted, fontSize = 12.sp
+                    )
+                }
+            } else {
+                Column(
+                    Modifier.align(Alignment.Center).padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(painterResource(R.drawable.ic_fuel_station), contentDescription = null,
+                        tint = Accent, modifier = Modifier.size(30.dp))
+                    Text(stringResource(R.string.map_nearby_title), color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.map_find_hint), color = Muted, fontSize = 12.sp)
+                }
+            }
+            FilledTonalButton(
+                onClick = onExpand,
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(containerColor = Night.copy(alpha = 0.85f), contentColor = Accent)
+            ) { Text(stringResource(R.string.map_expand), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+        }
+        Attribution()
+    }
+}
 
 /** Stations around the user. Tap a marker for its price and directions. */
 @Composable
@@ -96,24 +146,34 @@ internal fun MapScreen(
     }
 }
 
-@Composable
-private fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifier, onSelect: (String?) -> Unit) {
-    val context = LocalContext.current
-    val select by rememberUpdatedState(onSelect)
-    val mapView = remember {
+/** One map view for the whole app, so that changing screen does not rebuild it. */
+internal class MapHost(private val context: Context) {
+    var map by mutableStateOf<MapLibreMap?>(null)
+        private set
+    var style by mutableStateOf<Style?>(null)
+        private set
+
+    // Set by whichever screen is showing the map.
+    var onSelect: (String?) -> Unit = {}
+    var onUserMove: (DoubleArray) -> Unit = {}
+    var movedByUser = false
+
+    private var created: MapView? = null
+    private var release: () -> Unit = {}
+
+    /** Created on first use: screens without a position never pay for a map. */
+    fun view(): MapView = created ?: create().also { created = it }
+
+    private fun create(): MapView {
         MapLibre.getInstance(context)
         val options = MapLibreMapOptions.createFromAttributes(context)
             .textureMode(true).logoEnabled(false).attributionEnabled(false)
             .compassEnabled(false).rotateGesturesEnabled(false).tiltGesturesEnabled(false)
-        MapView(context, options).apply { onCreate(null) }
-    }
-    var map by remember { mutableStateOf<MapLibreMap?>(null) }
-    var style by remember { mutableStateOf<Style?>(null) }
-    // Latitude, longitude and zoom, once the user has moved the map.
-    var camera by rememberSaveable { mutableStateOf<DoubleArray?>(null) }
+            // Shown until the first frame is drawn; the default is nearly white.
+            .foregroundLoadColor(Night.toArgb())
+        val mapView = MapView(context, options).apply { onCreate(null) }
 
-    val lifecycle = (context as ComponentActivity).lifecycle
-    DisposableEffect(mapView, lifecycle) {
+        val lifecycle = (context as ComponentActivity).lifecycle
         var started = false
         var resumed = false
         var disposed = false
@@ -134,19 +194,31 @@ private fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifie
                 map?.setStyle(Style.Builder().fromJson(OFFLINE_STYLE)) { addLayers(it, labels = false); style = it }
             }
         }
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val reconnect = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                mapView.post {
+                    val ready = map
+                    if (disposed || !offline || ready == null) return@post
+                    offline = false
+                    ready.setStyle(Style.Builder().fromUri(STYLE_URL)) { addLayers(it, labels = true); style = it }
+                }
+            }
+        }
+        connectivity.registerDefaultNetworkCallback(reconnect)
         mapView.getMapAsync { ready ->
             if (disposed) return@getMapAsync
             map = ready
             ready.setMaxZoomPreference(17.5)
-            camera?.let { ready.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(it[0], it[1]), it[2])) }
-            var movedByUser = false
             ready.addOnCameraMoveStartedListener { reason ->
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) movedByUser = true
             }
             ready.addOnCameraIdleListener {
                 val position = ready.cameraPosition
                 val target = position.target
-                if (movedByUser && target != null) camera = doubleArrayOf(target.latitude, target.longitude, position.zoom)
+                if (movedByUser && target != null) {
+                    onUserMove(doubleArrayOf(target.latitude, target.longitude, position.zoom))
+                }
             }
             ready.addOnMapClickListener { point ->
                 val at = ready.projection.toScreenLocation(point)
@@ -154,43 +226,95 @@ private fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifie
                 val hit = ready.queryRenderedFeatures(
                     RectF(at.x - touch, at.y - touch, at.x + touch, at.y + touch), "stations", "prices"
                 ).firstOrNull()
-                select(hit?.getStringProperty("id"))
+                onSelect(hit?.getStringProperty("id"))
                 true
             }
             ready.setStyle(Style.Builder().fromUri(STYLE_URL)) { addLayers(it, labels = true); style = it }
         }
-        onDispose {
+        release = {
             disposed = true
+            connectivity.unregisterNetworkCallback(reconnect)
             lifecycle.removeObserver(observer)
             if (resumed) mapView.onPause()
             if (started) mapView.onStop()
-            map = null
-            style = null
             mapView.onDestroy()
+        }
+        return mapView
+    }
+
+    fun destroy() {
+        release()
+        release = {}
+        created = null
+        map = null
+        style = null
+    }
+}
+
+internal val LocalMapHost = staticCompositionLocalOf<MapHost?> { null }
+
+@Composable
+internal fun rememberMapHost(): MapHost {
+    val context = LocalContext.current
+    val host = remember(context) { MapHost(context) }
+    DisposableEffect(host) { onDispose { host.destroy() } }
+    return host
+}
+
+@Composable
+internal fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifier, onSelect: (String?) -> Unit) {
+    // A screen shown on its own, as in tests, gets its own map.
+    val host = LocalMapHost.current ?: rememberMapHost()
+    val mapView = remember(host) { host.view() }
+    val select by rememberUpdatedState(onSelect)
+    // Latitude, longitude and zoom, once the user has moved the map.
+    var camera by rememberSaveable { mutableStateOf<DoubleArray?>(null) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+
+    DisposableEffect(host) {
+        host.movedByUser = false
+        host.onSelect = { select(it) }
+        host.onUserMove = { camera = it }
+        onDispose {
+            host.onSelect = {}
+            host.onUserMove = {}
         }
     }
 
-    LaunchedEffect(style, items, here) {
-        val loaded = style?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
+    LaunchedEffect(host.map) {
+        val saved = camera ?: return@LaunchedEffect
+        host.map?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(saved[0], saved[1]), saved[2]))
+    }
+
+    // The size is a key: the same view is larger or smaller on another screen.
+    LaunchedEffect(host.style, items, here, size) {
+        val loaded = host.style?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         loaded.getSourceAs<GeoJsonSource>("stations")?.setGeoJson(stationsGeoJson(items))
         if (here != null) loaded.getSourceAs<GeoJsonSource>("here")
             ?.setGeoJson("""{"type":"Point","coordinates":[${here.lon},${here.lat}]}""")
-        val ready = map ?: return@LaunchedEffect
+        val ready = host.map ?: return@LaunchedEffect
         // New prices must not move a map the user has placed.
-        if (camera != null) return@LaunchedEffect
-        val positions = items.map { LatLng(it.station.lat, it.station.lon) } +
+        if (camera != null || size == IntSize.Zero) return@LaunchedEffect
+        val positions = items.map { LatLng(it.station.pinLat, it.station.pinLon) } +
             listOfNotNull(here?.let { LatLng(it.lat, it.lon) })
         mapView.post {
             runCatching {
                 if (positions.size == 1) ready.moveCamera(CameraUpdateFactory.newLatLngZoom(positions[0], 13.0))
                 else if (positions.size > 1) ready.moveCamera(CameraUpdateFactory.newLatLngBounds(
-                    LatLngBounds.Builder().includes(positions).build(), minOf(mapView.width, mapView.height) / 8
+                    LatLngBounds.Builder().includes(positions).build(), minOf(size.width, size.height) / 8
                 ))
             }
         }
     }
 
-    AndroidView(factory = { mapView }, modifier = modifier)
+    AndroidView(
+        factory = {
+            // The previous screen may still hold the view.
+            (mapView.parent as? ViewGroup)?.removeView(mapView)
+            mapView
+        },
+        modifier = modifier.onSizeChanged { size = it }
+    )
 }
 
 private fun addLayers(style: Style, labels: Boolean) {
@@ -203,7 +327,7 @@ private fun addLayers(style: Style, labels: Boolean) {
             PropertyFactory.circleStrokeColor(ring.toArgb())
         ))
     }
-    dot("stations", Green, Night, 7f)
+    dot("stations", Accent, Night, 7f)
     dot("here", Color.White, Color(0xFF3A8DFF), 7f)
     if (labels) style.addLayer(SymbolLayer("prices", "stations").withProperties(
         PropertyFactory.textField(Expression.get("label")),

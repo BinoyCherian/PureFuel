@@ -119,7 +119,7 @@ class MainActivityUiTest {
         rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
 
         compose.onNodeWithText("Car · E85").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("FIND FUEL").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("FIND NEARBY FUEL").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("My car").performScrollTo().performClick()
         compose.onNodeWithText("Car · Gazole").performScrollTo().assertIsDisplayed()
 
@@ -160,6 +160,6 @@ class MainActivityUiTest {
         compose.onNodeWithText("No ads. Ever.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Privacy policy").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("FIND FUEL").assertIsDisplayed()
+        compose.onNodeWithText("FIND NEARBY FUEL").assertIsDisplayed()
     }
 }

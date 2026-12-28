@@ -24,7 +24,12 @@ class StationCacheInstrumentedTest {
                         FuelPrice("Gazole", 1.729, "2026-12-28 08:00:00"),
                         FuelPrice("SP95-E10", 1.689, "2026-12-28 08:05:00")
                     ),
-                    outOfStock = setOf("SP98")
+                    outOfStock = setOf("SP98"),
+                    osmName = "Station Paris",
+                    osmBrand = "Example",
+                    osmOperator = "Example operator",
+                    osmLat = 48.857,
+                    osmLon = 2.3525
                 )
             ),
             fetchedAtMillis = 1_798_450_000_000L
@@ -36,7 +41,15 @@ class StationCacheInstrumentedTest {
     }
 
     @Test
-    fun cacheIsFreshUntilTwentyFourHoursHavePassed() {
+    fun stationsWithoutNamesRoundTrip() {
+        val station = Station("1", "", "", "", 48.85, 2.35, emptyList(), emptySet())
+        val original = StationCacheSnapshot(listOf(station), 1L)
+
+        assertEquals(original, StationCache.decode(StationCache.encode(original)))
+    }
+
+    @Test
+    fun cacheIsFreshUntilOneHourHasPassed() {
         val fetchedAt = 1_798_450_000_000L
 
         assertFalse(StationCache.isStale(fetchedAt, fetchedAt + StationCache.MAX_AGE_MILLIS - 1))

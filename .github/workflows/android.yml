@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -27,6 +32,8 @@ jobs:
           gradle-version: "9.9.4"
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
+      - name: Run Android lint
+        run: gradle --no-daemon lintDebug
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       # Upload-key secrets are never exposed to pull-request builds.
@@ -90,7 +97,8 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: gradle --no-daemon connectedDebugAndroidTest
+          # Prints each test's name as it starts, and fails a stuck test instead of waiting 45 minutes.
+          script: adb logcat -c && { adb logcat -v time -s TestRunner:I AndroidRuntime:E & } && timeout 1200 gradle --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.timeout_msec=120000
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -180,7 +188,8 @@ jobs:
             adb shell cmd package list packages >/dev/null
             adb shell settings get global airplane_mode_on >/dev/null
             echo "Android framework services and emulated external storage are ready."
-            gradle --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process connectedDebugAndroidTest || { adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt || true; adb shell dumpsys activity processes > app/build/reports/androidTests/connected/debug/emulator-processes.txt || true; exit 1; }
+            adb logcat -c && { adb logcat -v time -s TestRunner:I AndroidRuntime:E & } && echo "Printing test names as they run."
+            timeout 1500 gradle --no-daemon -Pandroid.testInstrumentationRunnerArguments.timeout_msec=120000 --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process connectedDebugAndroidTest || { adb logcat -d -v threadtime > app/build/reports/androidTests/connected/debug/emulator-logcat.txt || true; adb shell dumpsys activity processes > app/build/reports/androidTests/connected/debug/emulator-processes.txt || true; exit 1; }
       - name: Show failed Android UI tests
         if: failure()
         run: grep -rh -B2 -A12 '<failure' app/build/outputs/androidTest-results | head -120 || true

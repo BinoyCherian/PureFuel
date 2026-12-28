@@ -4,9 +4,9 @@
     <string name="add_vehicle_button">+ Vehicle</string>
     <string name="edit">Edit</string>
     <string name="remove">Remove</string>
-    <string name="searching">SEARCHING…</string>
+    <string name="searching">FINDING NEARBY FUEL…</string>
     <string name="refresh">REFRESH</string>
-    <string name="find_fuel">FIND FUEL</string>
+    <string name="find_fuel">FIND NEARBY FUEL</string>
     <string name="open_settings">Open settings</string>
     <string name="outside_france">No stations near you. PureFuel only covers France.</string>
     <string name="sort_cheapest">Cheapest</string>
@@ -16,12 +16,9 @@
     <string name="add_figures_hint">To rank by real cost, tap Edit and add consumption and usual fill.</string>
     <string name="cost_hint">Fill plus the drive there and back, in a straight line.</string>
     <string name="none_in_radius">No %1$s found within %2$d km. Try a wider radius.</string>
-    <string name="stat_cheapest">CHEAPEST</string>
-    <string name="stat_closest">CLOSEST</string>
-    <string name="stat_found">FOUND</string>
     <string name="show_on_map">Show on map ›</string>
     <string name="showing_some">Showing %1$d of %2$d. The map shows them all.</string>
-    <string name="footer">Distances are in a straight line.\nSource: French government open data · prix-carburants.gouv.fr</string>
+    <string name="footer">Distances are in a straight line.\nSource: French government open data · prix-carburants.gouv.fr\nStation names: OpenStreetMap.</string>
     <string name="get_directions">Get directions</string>
     <string name="cost_with_drive">About %1$s with the drive</string>
     <string name="updated_at">Updated %1$s</string>
@@ -80,4 +77,16 @@
         <item quantity="one">%1$d station · %2$s</item>
         <item quantity="other">%1$d stations · %2$s</item>
     </plurals>
+    <string name="home_vehicle_label">YOUR VEHICLE</string>
+    <string name="home_updating">Updating…</string>
+    <string name="home_refresh_button">Refresh</string>
+    <string name="home_nearby_stations">NEARBY STATIONS</string>
+    <string name="home_found_count">%1$d found</string>
+    <string name="map_expand">Expand map</string>
+    <string name="map_no_matches">No matching stations in this area yet</string>
+    <string name="map_nearby_title">Your nearby map</string>
+    <string name="map_find_hint">Find fuel to show stations around you.</string>
+    <string name="station_fallback">Fuel station</string>
+    <string name="station_icon_description">Fuel station</string>
+    <string name="lowest_price">Lowest price</string>
 </resources>

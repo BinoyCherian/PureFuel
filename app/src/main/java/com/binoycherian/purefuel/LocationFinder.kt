@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -27,7 +28,8 @@ internal class LocationFinder(private val manager: LocationManager) : Locator {
     override fun find(fine: Boolean, onResult: (Fix?) -> Unit) {
         cancel()
         val providers = listOfNotNull(
-            LocationManager.GPS_PROVIDER.takeIf { fine },
+            // Before Android 12, approximate permission may not ask GPS.
+            LocationManager.GPS_PROVIDER.takeIf { fine || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S },
             LocationManager.NETWORK_PROVIDER
         ).filter(::enabled)
 

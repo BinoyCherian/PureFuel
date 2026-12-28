@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -47,9 +48,9 @@ import java.util.Locale
 
 internal val Night = Color(0xFF080C0A)
 internal val Panel = Color(0xFF121A16)
-internal val Green = Color(0xFF69E6A4)
+internal val Accent = Color(0xFFFFD23F)
 internal val Muted = Color(0xFF91A198)
-internal val Amber = Color(0xFFE6B45C)
+internal val Amber = Color(0xFFFF8A4C)
 
 private const val LIST_LIMIT = 30
 
@@ -81,160 +82,236 @@ private fun distance(km: Double) = String.format(Locale.FRANCE, "%.1f km", km)
 
 @Composable
 internal fun HomeScreen(
-    vehicles: List<Vehicle>, selected: Int, nearby: List<NearbyStation>, hasStations: Boolean,
+    vehicles: List<Vehicle>, selected: Int, nearby: List<NearbyStation>, here: Fix?, hasStations: Boolean,
     outsideFrance: Boolean, loading: Boolean, updating: Boolean, status: String, problem: Problem, sortBy: SortBy, radiusKm: Int,
     onSelect: (Int) -> Unit, onAddVehicle: () -> Unit, onEditVehicle: () -> Unit, onRemoveVehicle: () -> Unit,
     onSort: (SortBy) -> Unit, onRadius: (Int) -> Unit, onRefresh: () -> Unit, onFixProblem: () -> Unit,
     onShowMap: () -> Unit, onOpenMap: (Station) -> Unit, onOpenAbout: () -> Unit,
-    // Shared by both orientations: the list finds its first visible item again by key.
     listState: LazyListState = rememberLazyListState()
 ) {
     val vehicle = vehicles.getOrNull(selected) ?: vehicles.first()
-    val largeText = LocalDensity.current.fontScale > 1.3f
-
-    val header: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            val about = stringResource(R.string.about)
-            Column(Modifier.clickable(role = Role.Button, onClick = onOpenAbout).semantics { contentDescription = about }) {
-                Text("PURE", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("FUEL", color = Green, fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            }
-            Box(
-                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(30.dp)).background(Panel)
-                    .clickable(role = Role.Button, onClick = onAddVehicle).padding(horizontal = 18.dp),
-                contentAlignment = Alignment.Center
-            ) { Text(stringResource(R.string.add_vehicle_button), color = Green, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
-        }
-    }
-
-    val garage: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth()) {
-            Chips(vehicles.map { it.name }, selected, onSelect)
-            Text("${typeName(vehicle.type)} · ${vehicle.fuel}", color = Muted, fontSize = 13.sp)
-            Row {
-                TextButton(onClick = onEditVehicle) { Text(stringResource(R.string.edit), color = Muted) }
-                if (vehicles.size > 1) TextButton(onClick = onRemoveVehicle) { Text(stringResource(R.string.remove), color = Muted) }
-            }
-        }
-    }
-
-    val action: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(
-                onClick = onRefresh, enabled = !loading,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp),
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Night)
+    @Composable
+    fun Header() {
+        val aboutLabel = stringResource(R.string.about)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpenAbout)
+                    .semantics { contentDescription = aboutLabel }
             ) {
-                Text(
-                    stringResource(if (loading) R.string.searching else if (hasStations) R.string.refresh else R.string.find_fuel),
-                    fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, textAlign = TextAlign.Center
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("PURE", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
+                    Text("FUEL", color = Accent, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
+                }
             }
-            if (loading || updating) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("progress"), color = Green)
-            Text(
-                status, color = if (problem == Problem.NONE) Muted else Amber, fontSize = 13.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }
-            )
-            if (problem == Problem.PERMISSION_DENIED || problem == Problem.LOCATION_OFF) {
-                OutlinedButton(onClick = onFixProblem, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    shape = RoundedCornerShape(18.dp)) { Text(stringResource(R.string.open_settings), color = Amber) }
+            TextButton(onClick = onOpenAbout) { Text(stringResource(R.string.about), color = Muted) }
+            Button(
+                onClick = onAddVehicle,
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Accent)
+            ) { Text(stringResource(R.string.add_vehicle_button), fontWeight = FontWeight.SemiBold) }
+        }
+    }
+
+    @Composable
+    fun Garage() {
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.home_vehicle_label), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onEditVehicle, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                    Text(stringResource(R.string.edit), color = Accent, fontSize = 12.sp)
+                }
+                if (vehicles.size > 1) TextButton(onClick = onRemoveVehicle, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                    Text(stringResource(R.string.remove), color = Muted, fontSize = 12.sp)
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                vehicles.forEachIndexed { index, item ->
+                    val active = index == selected
+                    Surface(
+                        onClick = { onSelect(index) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (active) Accent.copy(alpha = 0.13f) else Panel,
+                        border = androidx.compose.foundation.BorderStroke(
+                            if (active) 1.5.dp else 1.dp,
+                            if (active) Accent else Muted.copy(alpha = 0.22f)
+                        )
+                    ) {
+                        Column(Modifier.widthIn(min = 116.dp).padding(horizontal = 13.dp, vertical = 9.dp)) {
+                            Text(item.name, color = if (active) Accent else Color.White,
+                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Text("${typeName(item.type)} · ${item.fuel}", color = Muted, fontSize = 10.sp, maxLines = 1)
+                        }
+                    }
+                }
             }
         }
     }
 
-    fun LazyListScope.results() {
+    @Composable
+    fun SearchAction() {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (!hasStations) {
+                Button(
+                    onClick = onRefresh, enabled = !loading,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Night)
+                ) {
+                    Text(
+                        if (loading) stringResource(R.string.searching) else stringResource(R.string.find_fuel),
+                        fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(status, color = if (problem == Problem.NONE) Muted else Amber,
+                            fontSize = 12.sp, maxLines = 2)
+                    }
+                    OutlinedButton(
+                        onClick = onRefresh, enabled = !loading,
+                        shape = RoundedCornerShape(13.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Accent)
+                    ) {
+                        Text(if (loading) stringResource(R.string.home_updating) else stringResource(R.string.home_refresh_button), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    }
+                }
+            }
+            if (loading || updating) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("progress"), color = Accent)
+            if (problem == Problem.PERMISSION_DENIED || problem == Problem.LOCATION_OFF) {
+                OutlinedButton(onClick = onFixProblem, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
+                    Text(stringResource(R.string.open_settings), color = Amber)
+                }
+            }
+        }
+    }
+
+    fun androidx.compose.foundation.lazy.LazyListScope.Results() {
         if (!hasStations) return
         if (outsideFrance) {
-            item(key = "outside") { Text(stringResource(R.string.outside_france), color = Amber, fontSize = 14.sp) }
+            item(key = "outside-france") {
+                Text(stringResource(R.string.outside_france), color = Amber, fontSize = 13.sp)
+            }
             return
         }
-        item(key = "choices") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val canCompareCost = vehicle.consumption != null && vehicle.fillLitres != null
-                val best = stringResource(R.string.sort_best)
-                val sorts = listOfNotNull(stringResource(R.string.sort_cheapest), stringResource(R.string.sort_closest),
-                    best.takeIf { canCompareCost })
-                Chips(sorts, sortBy.ordinal) { onSort(SortBy.entries[it]) }
-                Chips(radiusChoices.map { stringResource(R.string.radius, it) }, radiusChoices.indexOf(radiusKm)) { onRadius(radiusChoices[it]) }
-                if (!canCompareCost) Text(
-                    stringResource(R.string.add_figures_hint),
-                    color = Muted, fontSize = 12.sp
+
+        item(key = "results-heading") {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.home_nearby_stations),
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp
                 )
-                if (sortBy == SortBy.COST) Text(
-                    stringResource(R.string.cost_hint), color = Muted, fontSize = 12.sp
-                )
+                Text(stringResource(R.string.home_found_count, nearby.size), color = Muted, fontSize = 11.sp)
             }
         }
-        if (nearby.isEmpty()) {
-            item(key = "none") { Text(stringResource(R.string.none_in_radius, vehicle.fuel, radiusKm), color = Muted, fontSize = 13.sp) }
-            return
-        }
-        item(key = "summary") {
-            val figures = listOf(
-                stringResource(R.string.stat_cheapest) to price(nearby.minOf { it.price.value }),
-                stringResource(R.string.stat_closest) to distance(nearby.minOf { it.km }),
-                stringResource(R.string.stat_found) to nearby.size.toString()
+
+        val canCompareCost = vehicle.consumption != null && vehicle.fillLitres != null
+        item(key = "sort-options") {
+            val sorts = listOfNotNull(
+                stringResource(R.string.sort_cheapest),
+                stringResource(R.string.sort_closest),
+                stringResource(R.string.sort_best).takeIf { canCompareCost }
             )
-            val panel = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(vertical = 14.dp)
-            if (largeText) Column(panel, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                figures.forEach { Stat(it.first, it.second, Modifier.fillMaxWidth()) }
-            } else Row(panel) {
-                figures.forEach { Stat(it.first, it.second, Modifier.weight(1f)) }
+            Chips(sorts, sortBy.ordinal) { onSort(SortBy.entries[it]) }
+        }
+        item(key = "radius-options") {
+            Chips(radiusChoices.map { stringResource(R.string.radius, it) }, radiusChoices.indexOf(radiusKm)) {
+                onRadius(radiusChoices[it])
             }
         }
-        item(key = "map") {
-            OutlinedButton(onClick = onShowMap, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-                shape = RoundedCornerShape(18.dp)) { Text(stringResource(R.string.show_on_map), color = Green, fontWeight = FontWeight.Bold) }
+        if (!canCompareCost) {
+            item(key = "cost-hint") {
+                Text(stringResource(R.string.add_figures_hint), color = Muted, fontSize = 11.sp)
+            }
         }
-        itemsIndexed(nearby.take(LIST_LIMIT), key = { _, it -> it.station.id }) { _, it -> StationCard(it, onOpenMap) }
-        if (nearby.size > LIST_LIMIT) item(key = "more") {
-            Text(stringResource(R.string.showing_some, LIST_LIMIT, nearby.size), color = Muted, fontSize = 12.sp)
+
+        if (nearby.isEmpty()) {
+            item(key = "empty-results") {
+                Text(stringResource(R.string.none_in_radius, vehicle.fuel, radiusKm), color = Muted, fontSize = 13.sp)
+            }
+        } else {
+            val lowest = nearby.minOf { it.price.value }
+            // A repeated ID would crash the list.
+            items(nearby.distinctBy { it.station.id }.take(LIST_LIMIT), key = { "station-${it.station.id}" }) { station ->
+                StationCard(station, onOpenMap, lowest = station.price.value == lowest)
+            }
+            if (nearby.size > LIST_LIMIT) {
+                item(key = "results-limit") {
+                    Text(
+                        stringResource(R.string.showing_some, LIST_LIMIT, nearby.size),
+                        color = Muted,
+                        fontSize = 11.sp
+                    )
+                }
+            }
         }
     }
 
-    val footer: @Composable () -> Unit = {
+    @Composable
+    fun Footer() {
         Text(
             stringResource(R.string.footer),
-            color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+            color = Muted, fontSize = 10.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)
         )
     }
 
     Surface(Modifier.fillMaxSize(), color = Night) {
         BoxWithConstraints(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 24.dp, vertical = 12.dp)
+                .padding(horizontal = 18.dp, vertical = 10.dp)
         ) {
             if (maxWidth > maxHeight) {
-                // Landscape: controls on the left, stations on the right.
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                // On a phone held sideways, a map above the list would leave the list no room.
+                val mapAboveList = maxHeight >= 480.dp
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(
-                        Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        Modifier.weight(0.85f).fillMaxHeight().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) { header(); garage(); action() }
-                    LazyColumn(Modifier.weight(1f).fillMaxHeight().testTag("results"), state = listState,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        results()
-                        item(key = "footer") { footer() }
+                    ) {
+                        Header(); Garage(); SearchAction()
+                        if (!mapAboveList) MapPreview(here, nearby, onShowMap, mapHeight = 150)
+                    }
+                    Column(Modifier.weight(1.15f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (mapAboveList) MapPreview(here, nearby, onShowMap, mapHeight = 190)
+                        LazyColumn(
+                            Modifier.weight(1f).fillMaxWidth().testTag("results"),
+                            state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Results()
+                            item(key = "footer") { Footer() }
+                        }
                     }
                 }
-            } else if (!hasStations) {
-                // Before the first search the main button sits within thumb reach, as in PureSpeed.
-                Column(
-                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) { header(); garage() }
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { action(); footer() }
-                }
             } else {
-                LazyColumn(Modifier.fillMaxSize().testTag("results"), state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    item(key = "header") { header() }
-                    item(key = "garage") { garage() }
-                    item(key = "action") { action() }
-                    results()
-                    item(key = "footer") { footer() }
+                val portraitMapHeight = (maxHeight.value * 0.22f).toInt().coerceIn(120, 196)
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Header()
+                    Garage()
+                    SearchAction()
+                    // The map stays pinned while the station list below it scrolls.
+                    MapPreview(here, nearby, onShowMap, mapHeight = portraitMapHeight)
+                    LazyColumn(
+                        Modifier.weight(1f).fillMaxWidth().testTag("results"),
+                        state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Results()
+                        item(key = "footer") { Footer() }
+                    }
                 }
             }
         }
@@ -250,9 +327,10 @@ private fun Chips(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) 
                 onClick = { onSelect(index) },
                 label = { Text(label) },
                 shape = RoundedCornerShape(24.dp),
+                border = null,
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = Panel, labelColor = Color.White,
-                    selectedContainerColor = Green, selectedLabelColor = Night
+                    selectedContainerColor = Accent, selectedLabelColor = Night
                 )
             )
         }
@@ -260,50 +338,44 @@ private fun Chips(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) 
 }
 
 @Composable
-private fun Stat(label: String, value: String, modifier: Modifier) {
-    Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = Muted, fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Medium)
-        Spacer(Modifier.height(4.dp))
-        Text(value, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit) {
+internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit, lowest: Boolean = false) {
     val station = item.station
     val age = priceAgeDays(item.price.updated, franceNow())
     val largeText = LocalDensity.current.fontScale > 1.3f
-    val place: @Composable (Modifier) -> Unit = { modifier ->
-        Column(modifier) {
-            Text(station.city.ifBlank { station.address }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text(listOf(station.address, station.postcode).filter { it.isNotBlank() }.joinToString(" · "),
-                color = Muted, fontSize = 12.sp)
-        }
-    }
-    val figures: @Composable (Alignment.Horizontal) -> Unit = { side ->
-        Column(horizontalAlignment = side) {
-            Text(price(item.price.value), color = Green, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            Text(distance(item.km), color = Muted, fontSize = 12.sp)
-        }
-    }
-    val getDirections = stringResource(R.string.get_directions)
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel)
-            .clickable(onClickLabel = getDirections, role = Role.Button) { onOpenMap(station) }.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+    val identity = StationIdentity.displayName(station)
+    val title = identity ?: station.city.ifBlank { stringResource(R.string.station_fallback) }
+    val address = listOf(station.address, station.postcode, station.city)
+        .filter { it.isNotBlank() }.distinct().joinToString(" · ")
+
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel)
+            .border(1.5.dp, if (lowest) Accent else Color.Transparent, RoundedCornerShape(18.dp))
+            .clickable(onClickLabel = stringResource(R.string.get_directions), role = Role.Button) { onOpenMap(station) }
+            .padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // With large text the price goes under the name instead of squeezing it.
-        if (largeText) {
-            place(Modifier.fillMaxWidth())
-            figures(Alignment.Start)
-        } else Row(verticalAlignment = Alignment.CenterVertically) {
-            place(Modifier.weight(1f))
-            figures(Alignment.End)
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Night),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(painterResource(R.drawable.ic_fuel_station), contentDescription = stringResource(R.string.station_icon_description),
+                tint = Accent, modifier = Modifier.size(24.dp))
         }
-        item.cost?.let { Text(stringResource(R.string.cost_with_drive, money(it)), fontSize = 13.sp) }
-        Text(stringResource(R.string.updated_at, formatUpdated(item.price.updated)), color = Muted, fontSize = 11.sp)
-        if (age != null && age > OLD_PRICE_DAYS) Text(pluralStringResource(R.plurals.old_price, age.toInt(), age.toInt()), color = Amber, fontSize = 12.sp)
-        Text(stringResource(R.string.directions), color = Green, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            if (lowest) Text(stringResource(R.string.lowest_price), color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+            if (address.isNotBlank()) Text(address, color = Muted, fontSize = 11.sp, maxLines = 2)
+            Text(stringResource(R.string.updated_at, formatUpdated(item.price.updated)), color = Muted, fontSize = 11.sp)
+            if (age != null && age > OLD_PRICE_DAYS) Text(pluralStringResource(R.plurals.old_price, age.toInt(), age.toInt()), color = Amber, fontSize = 11.sp)
+            item.cost?.let { Text(stringResource(R.string.cost_with_drive, money(it)), color = Muted, fontSize = 11.sp) }
+        }
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(price(item.price.value), color = Accent, fontSize = if (largeText) 19.sp else 22.sp,
+                fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text(distance(item.km), color = Color.White.copy(alpha = 0.82f), fontSize = 11.sp)
+            Text(stringResource(R.string.directions), color = Accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
@@ -341,7 +413,7 @@ internal fun AboutScreen(onBack: () -> Unit) {
                         Text(
                             buildAnnotatedString {
                                 append("PURE")
-                                withStyle(SpanStyle(color = Green, fontWeight = FontWeight.Bold)) { append("FUEL") }
+                                withStyle(SpanStyle(color = Accent, fontWeight = FontWeight.Bold)) { append("FUEL") }
                             },
                             fontSize = 24.sp, fontWeight = FontWeight.Light, letterSpacing = 7.sp
                         )
@@ -385,7 +457,7 @@ private fun AboutLink(icon: Int, title: String, detail: String? = null, onClick:
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = Green, modifier = Modifier.size(20.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = Accent, modifier = Modifier.size(20.dp))
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 15.sp)
             if (detail != null) Text(detail, color = Muted, fontSize = 12.sp)

@@ -14,10 +14,11 @@ PureFuel is being built to help drivers in France quickly compare nearby fuel pr
 
 ## Features
 
-- Nearby stations with official prices, sorted **Cheapest** or **Closest**
+- Nearby stations with official prices, sorted **Cheapest**, **Closest** or **Best value**, with your choice remembered
 - Search radius of 5, 10, 20 or 50 km
 - Several vehicle profiles, each with its own fuel; tap to switch
-- In-app map with price markers and your position (MapLibre, OpenFreeMap, OpenStreetMap data)
+- Always-visible home map with fuel-price markers and your position (MapLibre, OpenFreeMap, OpenStreetMap data)
+- Optional station brand/name/operator matching from OpenStreetMap, with a generic fuel icon and address fallback
 - Directions opened in your map app
 - Old prices flagged; add, edit and remove vehicles
 - Optional consumption and usual fill per vehicle, to rank stations by real cost including the drive there and back
@@ -55,13 +56,13 @@ https://www.prix-carburants.gouv.fr/rubrique/opendata/
 PureFuel downloads the official French government instant fuel-price feed:
 https://donnees.roulez-eco.fr/opendata/instantane
 
-The feed is a ZIP containing XML. On first launch, PureFuel downloads it directly from the government source, parses it on the phone and saves validated station data as a local JSON cache. No backend or third-party API is involved.
+The feed is a ZIP containing XML. On first launch, PureFuel downloads it directly from the government source, parses it on the phone and saves validated station data as a local JSON cache. No backend is involved; optional station-name matching uses OpenStreetMap as described below.
 
-On later launches, saved prices are available immediately. The app refreshes the cache automatically when it is missing or at least 24 hours old, and the Find nearby fuel action also requests a refresh. If the network is unavailable, the last valid cache remains available. A failed or empty download never replaces good cached data. The cache and its update timestamp stay in the app's private storage.
+On later launches, saved prices are available immediately. The app refreshes the cache automatically when it is missing or at least one hour old, both on launch and on Find nearby fuel or Refresh. The official feed changes about every 10 minutes. If the network is unavailable, the last valid cache remains available. A failed or empty download never replaces good cached data. The cache and its update timestamp stay in the app's private storage.
 
 The app reads station coordinates, prices, price update timestamps and reported stock-outs on-device. Prices are attributed to the station's declared update time; a feed download time is not presented as the price update time.
 
-The official dataset does not publish station brand/name, so PureFuel displays the city and address rather than inventing a brand.
+The official dataset does not publish station brand/name. PureFuel therefore makes one best-effort, area-based lookup to OpenStreetMap (repeated only after moving more than 10 km or after 7 days; 12 hours if no name was found) and matches nearby fuel POIs to official station coordinates within 150 metres. When OSM has a name, brand or operator, it is shown; otherwise the app falls back to the city/address and a generic fuel-pump icon. OSM identity is never used for prices and is not guaranteed to be complete or current. The lookup centre is rounded to roughly 1 km before it is sent. See the privacy policy for details.
 
 Results can be sorted by price or distance within 5, 10, 20 or 50 km.
 

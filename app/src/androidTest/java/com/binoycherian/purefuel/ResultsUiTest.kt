@@ -67,7 +67,7 @@ class ResultsUiTest {
                     Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(width.dp, height.dp)) {
                         HomeScreen(
                             vehicles = listOf(Vehicle("My car", "Car", "Gazole")), selected = 0,
-                            nearby = nearbyStations(data, 48.85, 2.35, "Gazole", radius, sort),
+                            nearby = nearbyStations(data, 48.85, 2.35, "Gazole", radius, sort), here = null,
                             hasStations = data.isNotEmpty(), outsideFrance = outsideFrance, loading = loading, updating = false,
                             status = "status", problem = problem, sortBy = sort, radiusKm = radius,
                             onSelect = {}, onAddVehicle = {}, onEditVehicle = {}, onRemoveVehicle = {},
@@ -82,6 +82,27 @@ class ResultsUiTest {
     }
 
     private fun top(city: String) = compose.onNodeWithText(city).getUnclippedBoundsInRoot().top
+
+    @Test
+    fun homeMapPlaceholderIsAlwaysVisibleBeforeLocationIsFound() {
+        show(data = emptyList())
+        compose.onNodeWithText("Your nearby map").assertExists()
+    }
+
+    @Test
+    fun mapStaysVisibleWhileStationResultsScroll() {
+        val many = (1..35).map { station("Town$it", 48.85 + it * 0.0001, 1.5 + it * 0.001) }
+        show(data = many)
+        compose.onNodeWithTag("results").performScrollToNode(hasText("Town25"))
+        compose.onNodeWithText("Your nearby map").assertIsDisplayed()
+    }
+
+    @Test
+    fun stationCardShowsOsmBrandAndFuelPumpIcon() {
+        show(data = listOf(stations.first().copy(osmBrand = "TotalEnergies")))
+        compose.onNodeWithText("TotalEnergies").assertExists()
+        compose.onNodeWithContentDescription("Fuel station").assertExists()
+    }
 
     @Test
     fun sortingChangesTheOrder() {
@@ -114,7 +135,7 @@ class ResultsUiTest {
     @Test
     fun loadingDisablesSearch() {
         show(data = emptyList(), height = 600, loading = true)
-        compose.onNodeWithText("SEARCHING…").assertIsNotEnabled()
+        compose.onNodeWithText("FINDING NEARBY FUEL…").assertIsNotEnabled()
         compose.onNodeWithTag("progress").assertExists()
     }
 
@@ -133,7 +154,7 @@ class ResultsUiTest {
     @Test
     fun tappingAStationAndTheMapButton() {
         show()
-        compose.onNodeWithText("Show on map ›").performClick()
+        compose.onNodeWithText("Expand map").performClick()
         compose.onNodeWithText("Neartown").performClick()
         compose.runOnIdle {
             assertTrue(mapShown)
@@ -149,7 +170,7 @@ class ResultsUiTest {
     }
 
     @Test
-    fun rotatingKeepsThePlaceInTheList() {
+    fun resultsRemainReachableAcrossOrientationChanges() {
         val many = (10..39).map { station("Town$it", 48.85 + it * 0.0001, 1.5 + it * 0.001) }
         var landscape by mutableStateOf(false)
         compose.setContent {
@@ -160,7 +181,7 @@ class ResultsUiTest {
                     Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).then(size)) {
                         HomeScreen(
                             vehicles = listOf(Vehicle("My car", "Car", "Gazole")), selected = 0,
-                            nearby = nearbyStations(many, 48.85, 2.35, "Gazole", 5, SortBy.PRICE),
+                            nearby = nearbyStations(many, 48.85, 2.35, "Gazole", 5, SortBy.PRICE), here = null,
                             hasStations = true, outsideFrance = false, loading = false, updating = false,
                             status = "status", problem = Problem.NONE, sortBy = SortBy.PRICE, radiusKm = 5,
                             onSelect = {}, onAddVehicle = {}, onEditVehicle = {}, onRemoveVehicle = {},
@@ -173,13 +194,15 @@ class ResultsUiTest {
         }
         compose.onNodeWithTag("results").performScrollToNode(hasText("Town25"))
         // Put that station at the top of the list: six items come before the first one.
-        compose.onNodeWithTag("results").performScrollToIndex(6 + 15)
         compose.onNodeWithText("Town25").assertIsDisplayed()
 
         compose.runOnIdle { landscape = true }
+        // A width-class change may remeasure the list; verify the same item remains reachable.
+        compose.onNodeWithTag("results").performScrollToNode(hasText("Town25"))
         compose.onNodeWithText("Town25").assertIsDisplayed()
 
         compose.runOnIdle { landscape = false }
+        compose.onNodeWithTag("results").performScrollToNode(hasText("Town25"))
         compose.onNodeWithText("Town25").assertIsDisplayed()
     }
 

@@ -17,8 +17,14 @@ internal data class FuelPrice(val fuel: String, val value: Double, val updated: 
 
 internal data class Station(
     val id: String, val address: String, val city: String, val postcode: String,
-    val lat: Double, val lon: Double, val prices: List<FuelPrice>, val outOfStock: Set<String>
-)
+    val lat: Double, val lon: Double, val prices: List<FuelPrice>, val outOfStock: Set<String>,
+    val osmName: String? = null, val osmBrand: String? = null, val osmOperator: String? = null,
+    val osmLat: Double? = null, val osmLon: Double? = null
+) {
+    // The feed's position is often beside the forecourt; OpenStreetMap's is used for the pin when matched.
+    val pinLat: Double get() = osmLat ?: lat
+    val pinLon: Double get() = osmLon ?: lon
+}
 
 internal data class NearbyStation(
     val station: Station, val price: FuelPrice, val km: Double,
@@ -159,6 +165,7 @@ internal fun nearbyStations(
     val inRange = stations.mapNotNull { station ->
         val price = station.prices.firstOrNull { it.fuel == fuel }
         if (price == null || fuel in station.outOfStock) return@mapNotNull null
+        if (tooFarNorthOrSouth(lat, station.lat, radiusKm)) return@mapNotNull null
         val km = distanceKm(lat, lon, station.lat, station.lon)
         if (km > radiusKm) return@mapNotNull null
         val cost = if (consumption == null || fillLitres == null) null
@@ -175,6 +182,9 @@ internal fun nearbyStations(
     return inRange.sortedWith(order)
 }
 
+/** A degree of latitude is over 111 km, so this never drops a station within [km]. */
+internal fun tooFarNorthOrSouth(fromLat: Double, toLat: Double, km: Int) = abs(toLat - fromLat) * 111.0 > km
+
 internal fun distanceKm(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double {
     val dLat = Math.toRadians(bLat - aLat)
     val dLon = Math.toRadians(bLon - aLon)
@@ -186,7 +196,6 @@ internal fun distanceKm(aLat: Double, aLon: Double, bLat: Double, bLon: Double):
 internal const val OLD_PRICE_DAYS = 7L
 
 private val FEED_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.US)
-
 private fun priceTime(updated: String): LocalDateTime? =
     runCatching { LocalDateTime.parse(updated.trim().replace('T', ' '), FEED_DATE) }.getOrNull()
 
@@ -199,8 +208,10 @@ internal fun priceAgeDays(updated: String, now: LocalDateTime): Long? =
 
 /** A `geo:` link. Coordinates are never written in scientific notation. */
 internal fun mapUri(station: Station): String {
-    val point = String.format(Locale.US, "%.6f,%.6f", station.lat, station.lon)
-    val label = URLEncoder.encode(station.city.ifBlank { station.address }, "UTF-8").replace("+", "%20")
+    val point = String.format(Locale.US, "%.6f,%.6f", station.pinLat, station.pinLon)
+    val label = URLEncoder.encode(
+        StationIdentity.displayName(station) ?: station.city.ifBlank { station.address }, "UTF-8"
+    ).replace("+", "%20")
     return "geo:$point?q=$point($label)"
 }
 
@@ -209,7 +220,7 @@ internal fun stationsGeoJson(items: List<NearbyStation>): String {
     val features = items.joinToString(",") {
         val label = String.format(Locale.FRANCE, "%.3f €", it.price.value)
         """{"type":"Feature","properties":{"id":"${it.station.id.filter(Char::isLetterOrDigit)}","label":"$label"},""" +
-            """"geometry":{"type":"Point","coordinates":[${it.station.lon},${it.station.lat}]}}"""
+            """"geometry":{"type":"Point","coordinates":[${it.station.pinLon},${it.station.pinLat}]}}"""
     }
     return """{"type":"FeatureCollection","features":[$features]}"""
 }
