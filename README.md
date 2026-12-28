@@ -55,7 +55,7 @@ https://www.prix-carburants.gouv.fr/rubrique/opendata/
 PureFuel downloads the official French government instant fuel-price feed:
 https://donnees.roulez-eco.fr/opendata/instantane
 
-The feed is a ZIP containing XML. On first launch, PureFuel downloads it directly from the government source, parses it on the phone and saves validated station data as a local JSON cache. No backend or third-party API is involved.
+The feed is a ZIP containing XML. On first launch, PureFuel downloads it directly from the government source, parses it on the phone and saves validated station data as a local JSON cache. No backend is involved; optional station-name matching uses OpenStreetMap as described below.
 
 On later launches, saved prices are available immediately. The app refreshes the cache automatically when it is missing or at least 24 hours old, and the Find nearby fuel action also requests a refresh. If the network is unavailable, the last valid cache remains available. A failed or empty download never replaces good cached data. The cache and its update timestamp stay in the app's private storage.
 
