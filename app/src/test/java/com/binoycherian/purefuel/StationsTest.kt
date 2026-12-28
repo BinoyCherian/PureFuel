@@ -28,6 +28,22 @@ class StationsTest {
         NOW
     )
 
+    @Test fun bestValueCountsTheDriveThereAndBack() {
+        // The far station is 3 cents cheaper but about 11 km away.
+        val stations = parse(
+            station("near", price = "1.730"),
+            station("far", price = "1.700", latitude = "4895000")
+        )
+        fun order(fillLitres: Double?) = nearbyStations(
+            stations, 48.85, 2.35, "Gazole", 20, SortBy.COST, 6.0, fillLitres
+        ).map { it.station.id }
+
+        assertEquals(listOf("near", "far"), order(40.0))
+        assertEquals(listOf("far", "near"), order(200.0))
+        // Without both figures there is no cost, so the price decides.
+        assertEquals(listOf("far", "near"), order(null))
+    }
+
     @Test fun neverReadsExternalEntities() {
         val secret = java.io.File.createTempFile("secret", ".txt").apply { writeText("SECRET"); deleteOnExit() }
         val xml = """<?xml version="1.0"?><!DOCTYPE pdv_liste [<!ENTITY x SYSTEM "${secret.toURI()}">]>

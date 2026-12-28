@@ -62,6 +62,22 @@ class MainActivityUiTest {
     }
 
     @Test
+    fun consumptionAndFillAreSavedWithTheVehicle() {
+        compose.onNodeWithText("+ Vehicle").performClick()
+        compose.onNodeWithText("Name (e.g. Family car)").performTextInput("Van")
+        compose.onNodeWithText("Consumption (L/100 km)").performScrollTo().performTextInput("7,5")
+        compose.onNodeWithText("Usual fill (litres)").performScrollTo().performTextInput("60")
+        compose.onNodeWithText("Add").performClick()
+        compose.waitForIdle()
+
+        val preferences = InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("purefuel", Context.MODE_PRIVATE)
+        val saved = VehicleStore(preferences).load().current
+        assertEquals(7.5, saved.consumption!!, 0.0001)
+        assertEquals(60.0, saved.fillLitres!!, 0.0001)
+    }
+
+    @Test
     fun switchingVehiclesChangesTheFuel() {
         addE85Vehicle()
         compose.onNodeWithText("Car · E85").assertIsDisplayed()

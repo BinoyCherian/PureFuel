@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -54,6 +56,14 @@ private val vehicleTypes = listOf("Car", "Motorcycle", "Van", "Truck", "Camper")
 private val radiusChoices = listOf(5, 10, 20, 50)
 
 private fun price(value: Double) = String.format(Locale.FRANCE, "%.3f €", value)
+private fun money(value: Double) = String.format(Locale.FRANCE, "%.2f €", value)
+
+/** Accepts a French decimal comma. Null when blank or outside [range]. */
+internal fun parseFigure(text: String, range: ClosedFloatingPointRange<Double>): Double? =
+    text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in range }
+
+private fun figure(value: Double?) = value?.toString()?.removeSuffix(".0").orEmpty()
+
 private fun distance(km: Double) = String.format(Locale.FRANCE, "%.1f km", km)
 
 @Composable
@@ -128,8 +138,17 @@ internal fun HomeScreen(
         }
         item(key = "choices") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chips(listOf("Cheapest", "Closest"), sortBy.ordinal) { onSort(SortBy.entries[it]) }
+                val canCompareCost = vehicle.consumption != null && vehicle.fillLitres != null
+                val sorts = listOfNotNull("Cheapest", "Closest", "Best value".takeIf { canCompareCost })
+                Chips(sorts, sortBy.ordinal) { onSort(SortBy.entries[it]) }
                 Chips(radiusChoices.map { "$it km" }, radiusChoices.indexOf(radiusKm)) { onRadius(radiusChoices[it]) }
+                if (!canCompareCost) Text(
+                    "To rank by real cost, tap Edit and add consumption and usual fill.",
+                    color = Muted, fontSize = 12.sp
+                )
+                if (sortBy == SortBy.COST) Text(
+                    "Fill plus the drive there and back, in a straight line.", color = Muted, fontSize = 12.sp
+                )
             }
         }
         if (nearby.isEmpty()) {
@@ -264,6 +283,7 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit) {
             place(Modifier.weight(1f))
             figures(Alignment.End)
         }
+        item.cost?.let { Text("About ${money(it)} with the drive", fontSize = 13.sp) }
         Text("Updated ${formatUpdated(item.price.updated)}", color = Muted, fontSize = 11.sp)
         if (age != null && age > OLD_PRICE_DAYS) Text("Old price: $age days", color = Amber, fontSize = 12.sp)
         Text("Directions ›", color = Green, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -362,6 +382,13 @@ internal fun VehicleDialog(initial: Vehicle?, onDismiss: () -> Unit, onSave: (Ve
     var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
     var type by rememberSaveable { mutableStateOf(initial?.type ?: vehicleTypes.first()) }
     var fuel by rememberSaveable { mutableStateOf(initial?.fuel ?: fuelTypes.first()) }
+    var consumption by rememberSaveable { mutableStateOf(figure(initial?.consumption)) }
+    var fill by rememberSaveable { mutableStateOf(figure(initial?.fillLitres)) }
+    val litresPer100 = parseFigure(consumption, 1.0..80.0)
+    val litres = parseFigure(fill, 1.0..1500.0)
+    // Both are optional, but what is typed must make sense.
+    val badConsumption = consumption.isNotBlank() && litresPer100 == null
+    val badFill = fill.isNotBlank() && litres == null
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Panel,
@@ -372,14 +399,27 @@ internal fun VehicleDialog(initial: Vehicle?, onDismiss: () -> Unit, onSave: (Ve
                     label = { Text("Name (e.g. Family car)") }, singleLine = true)
                 Choice("Vehicle type", type, vehicleTypes) { type = it }
                 Choice("Fuel", fuel, fuelTypes) { fuel = it }
+                FigureField("Consumption (L/100 km)", consumption, badConsumption) { consumption = it }
+                FigureField("Usual fill (litres)", fill, badFill) { fill = it }
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = { onSave(Vehicle(name.trim(), type, fuel)) }) {
+            TextButton(
+                enabled = name.isNotBlank() && !badConsumption && !badFill,
+                onClick = { onSave(Vehicle(name.trim(), type, fuel, litresPer100, litres)) }
+            ) {
                 Text(if (initial == null) "Add" else "Save")
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted) } }
+    )
+}
+
+@Composable
+private fun FigureField(label: String, value: String, isError: Boolean, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true, isError = isError,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
     )
 }
 
