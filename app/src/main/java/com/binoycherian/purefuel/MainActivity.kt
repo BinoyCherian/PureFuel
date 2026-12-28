@@ -34,7 +34,8 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
     private val worker = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
     private val identityStore = FileSnapshotStore(application.filesDir)
-    private var lastIdentityLookupKey: String? = null
+    private val identityPreferences = application.getSharedPreferences("purefuel", Context.MODE_PRIVATE)
+    private var identityLookupInFlight: String? = null
 
     var search by mutableStateOf(SearchState())
         private set
@@ -64,15 +65,25 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
         // Round the lookup centre to roughly 1 km before sending it to the community OSM service.
         val lat = kotlin.math.round(fix.lat * 100.0) / 100.0
         val lon = kotlin.math.round(fix.lon * 100.0) / 100.0
-        val key = "${lat},${lon}:${fetchedAtMillis}"
-        if (lastIdentityLookupKey == key) return
-        lastIdentityLookupKey = key
+        val key = "${lat},${lon}"
+        val now = System.currentTimeMillis()
+        val previousKey = identityPreferences.getString("identity_lookup_key", null)
+        val previousAt = identityPreferences.getLong("identity_lookup_at", 0L)
+        if (identityLookupInFlight == key) return
+        // Respect the public Overpass service: at most one lookup per approximate area per 12 hours.
+        if (previousKey == key && now >= previousAt && now - previousAt < 12L * 60L * 60L * 1000L) return
+        identityLookupInFlight = key
         worker.execute {
-            val enriched = runCatching { StationIdentity.enrich(stations, lat, lon, 51) }.getOrDefault(stations)
-            if (enriched !== stations && enriched != stations) {
-                runCatching { identityStore.save(StationCacheSnapshot(enriched, fetchedAtMillis)) }
-                handler.post {
-                    if (search.fetchedAtMillis == fetchedAtMillis) search = search.copy(stations = enriched)
+            val result = runCatching { StationIdentity.enrich(stations, lat, lon, 51) }
+            handler.post {
+                identityLookupInFlight = null
+                result.onSuccess { enriched ->
+                    identityPreferences.edit().putString("identity_lookup_key", key)
+                        .putLong("identity_lookup_at", now).apply()
+                    if (enriched != stations) {
+                        runCatching { identityStore.save(StationCacheSnapshot(enriched, fetchedAtMillis)) }
+                        if (search.fetchedAtMillis == fetchedAtMillis) search = search.copy(stations = enriched)
+                    }
                 }
             }
         }
