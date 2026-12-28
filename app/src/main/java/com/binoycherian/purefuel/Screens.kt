@@ -220,12 +220,12 @@ internal fun HomeScreen(
         }
 
         val canCompareCost = vehicle.consumption != null && vehicle.fillLitres != null
-        val sorts = listOfNotNull(
-            stringResource(R.string.sort_cheapest),
-            stringResource(R.string.sort_closest),
-            stringResource(R.string.sort_best).takeIf { canCompareCost }
-        )
         item(key = "sort-options") {
+            val sorts = listOfNotNull(
+                stringResource(R.string.sort_cheapest),
+                stringResource(R.string.sort_closest),
+                stringResource(R.string.sort_best).takeIf { canCompareCost }
+            )
             Chips(sorts, sortBy.ordinal) { onSort(SortBy.entries[it]) }
         }
         item(key = "radius-options") {
