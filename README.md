@@ -17,7 +17,8 @@ PureFuel is being built to help drivers in France quickly compare nearby fuel pr
 - Nearby stations with official prices, sorted **Cheapest** or **Closest**
 - Search radius of 5, 10, 20 or 50 km
 - Several vehicle profiles, each with its own fuel; tap to switch
-- In-app map with price markers and your position (MapLibre, OpenFreeMap, OpenStreetMap data)
+- Always-visible home map with fuel-price markers and your position (MapLibre, OpenFreeMap, OpenStreetMap data)
+- Optional station brand/name/operator matching from OpenStreetMap, with a generic fuel icon and address fallback
 - Directions opened in your map app
 - Old prices flagged; add, edit and remove vehicles
 - Optional consumption and usual fill per vehicle, to rank stations by real cost including the drive there and back
@@ -60,7 +61,7 @@ On later launches, saved prices are available immediately. The app refreshes the
 
 The app reads station coordinates, prices, price update timestamps and reported stock-outs on-device. Prices are attributed to the station's declared update time; a feed download time is not presented as the price update time.
 
-The official dataset does not publish station brand/name, so PureFuel displays the city and address rather than inventing a brand.
+The official dataset does not publish station brand/name. PureFuel therefore makes one best-effort, area-based lookup to OpenStreetMap (throttled to at most once per 12 hours per approximate area) and matches nearby fuel POIs to official station coordinates within 150 metres. When OSM has a name, brand or operator, it is shown; otherwise the app falls back to the city/address and a generic fuel-pump icon. OSM identity is never used for prices and is not guaranteed to be complete or current. The lookup centre is rounded to roughly 1 km before it is sent. See the privacy policy for details.
 
 Results can be sorted by price or distance within 5, 10, 20 or 50 km.
 
