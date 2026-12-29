@@ -105,4 +105,28 @@ class TripPlannerTest {
         assertEquals(listOf("recent"), both.stops.map { it.at.station.id })
         assertEquals(listOf("old"), onlyOld.stops.map { it.at.station.id })
     }
+
+    @Test
+    fun motorwayServiceAreasOfTheOtherDirectionAreLeftOut() {
+        // Driving north, east is on the right.
+        val found = stationsAlongRoute(
+            listOf(
+                station("east", 45.25, 2.002, 1.8).copy(motorway = true),
+                station("west", 45.5, 1.998, 1.5).copy(motorway = true),
+                station("town", 45.75, 1.998, 1.6)
+            ),
+            "Gazole", route
+        )
+
+        assertEquals(listOf("east", "town"), found.map { it.station.id })
+    }
+
+    @Test
+    fun theDetourIsWhatTheRoadAddsAroundTheStop() {
+        val extra = detourKm(route, 50.0, RoutePoint(45.45, 2.01)) { from, _, to ->
+            Route(listOf(from, to), 27.0, 0.0)
+        }
+
+        assertEquals(7.0, extra, 0.001)
+    }
 }

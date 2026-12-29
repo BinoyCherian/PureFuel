@@ -19,7 +19,9 @@ internal data class Station(
     val id: String, val address: String, val city: String, val postcode: String,
     val lat: Double, val lon: Double, val prices: List<FuelPrice>, val outOfStock: Set<String>,
     val osmName: String? = null, val osmBrand: String? = null, val osmOperator: String? = null,
-    val osmLat: Double? = null, val osmLon: Double? = null
+    val osmLat: Double? = null, val osmLon: Double? = null,
+    /** A motorway service area, as the feed declares it. */
+    val motorway: Boolean = false
 ) {
     // The feed's position is often beside the forecourt; OpenStreetMap's is used for the pin when matched.
     val pinLat: Double get() = osmLat ?: lat
@@ -52,6 +54,7 @@ internal fun parseStations(input: InputStream, now: String): List<Station> {
         private var address = ""
         private var city = ""
         private var closed = false
+        private var motorway = false
         private val prices = mutableListOf<FuelPrice>()
         private val outOfStock = mutableSetOf<String>()
         private val text = StringBuilder()
@@ -67,6 +70,7 @@ internal fun parseStations(input: InputStream, now: String): List<Station> {
                     lat = (a.getValue("latitude")?.toDoubleOrNull() ?: 0.0) / 100000.0
                     lon = (a.getValue("longitude")?.toDoubleOrNull() ?: 0.0) / 100000.0
                     postcode = a.getValue("cp").orEmpty()
+                    motorway = a.getValue("pop") == "A"
                     address = ""; city = ""; closed = false
                     prices.clear(); outOfStock.clear()
                 }
@@ -105,7 +109,7 @@ internal fun parseStations(input: InputStream, now: String): List<Station> {
                     lat in -90.0..90.0 && lon in -180.0..180.0 &&
                     lat != 0.0 && lon != 0.0
                 ) {
-                    result.add(Station(id, address, city, postcode, lat, lon, prices.toList(), outOfStock.toSet()))
+                    result.add(Station(id, address, city, postcode, lat, lon, prices.toList(), outOfStock.toSet(), motorway = motorway))
                 }
             }
         }

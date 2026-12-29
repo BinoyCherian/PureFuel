@@ -36,6 +36,9 @@ internal const val MAX_OFF_ROUTE_KM = 2.0
 private const val RESERVE_SHARE = 0.10
 private const val SPACING_KM = 0.3
 private const val CHUNK = 50
+private const val SERVICE_AREA_KM = 0.6
+private const val DETOUR_WINDOW_KM = 10.0
+internal const val MAX_DETOUR_KM = 5.0
 
 private class Segment(val ax: Double, val ay: Double, val bx: Double, val by: Double, val from: Double, val to: Double)
 
@@ -63,6 +66,35 @@ internal fun planFuelStops(
     else plan(candidates, compareBy<AlongStation> { old(it) }.then(cheapestFirst))
 }
 
+/** The point [km] from the start of the route. */
+internal fun pointAt(route: Route, km: Double): RoutePoint {
+    val lengths = route.points.zipWithNext { a, b -> distanceKm(a.lat, a.lon, b.lat, b.lon) }
+    var left = km * lengths.sum() / route.km
+    lengths.forEachIndexed { index, length ->
+        if (left <= length) {
+            val a = route.points[index]
+            val b = route.points[index + 1]
+            val t = if (length == 0.0) 0.0 else (left / length).coerceAtLeast(0.0)
+            return RoutePoint(a.lat + t * (b.lat - a.lat), a.lon + t * (b.lon - a.lon))
+        }
+        left -= length
+    }
+    return route.points.last()
+}
+
+/**
+ * Extra kilometres by road for going through [stop], which lies [alongKm] into the route. Only the part
+ * around it is asked for. A station across the motorway or far from an exit gives a large figure.
+ */
+internal fun detourKm(
+    route: Route, alongKm: Double, stop: RoutePoint, via: (RoutePoint, RoutePoint, RoutePoint) -> Route
+): Double {
+    val from = max(0.0, alongKm - DETOUR_WINDOW_KM)
+    val to = min(route.km, alongKm + DETOUR_WINDOW_KM)
+    val driven = via(pointAt(route, from), stop, pointAt(route, to)).km
+    return max(0.0, driven - (to - from))
+}
+
 /** Finds where a point lies along the route. */
 internal class RouteIndex(route: Route) {
     // A flat projection is precise enough for distances of a few kilometres.
@@ -87,12 +119,16 @@ internal class RouteIndex(route: Route) {
         }.chunked(CHUNK) { Chunk(it.toList()) }
     }
 
-    /** Kilometres along the route and off it, or null when further than [MAX_OFF_ROUTE_KM]. */
-    fun locate(lat: Double, lon: Double): Pair<Double, Double>? {
+    /** [onRight] is the side of the road in the direction of travel. */
+    data class Position(val alongKm: Double, val offKm: Double, val onRight: Boolean)
+
+    /** Where the point lies, or null when further than [MAX_OFF_ROUTE_KM] from the route. */
+    fun locate(lat: Double, lon: Double): Position? {
         val x = lon * scaleX
         val y = lat * scaleY
         var off = Double.MAX_VALUE
         var along = 0.0
+        var right = true
         for (chunk in chunks) {
             if (x < chunk.minX || x > chunk.maxX || y < chunk.minY || y > chunk.maxY) continue
             for (s in chunk.segments) {
@@ -104,10 +140,11 @@ internal class RouteIndex(route: Route) {
                 if (distance < off) {
                     off = distance
                     along = s.from + t * (s.to - s.from)
+                    right = dx * (y - s.ay) - dy * (x - s.ax) <= 0
                 }
             }
         }
-        return if (off > MAX_OFF_ROUTE_KM) null else along to off
+        return if (off > MAX_OFF_ROUTE_KM) null else Position(along, off, right)
     }
 }
 
@@ -119,8 +156,10 @@ internal fun stationsAlongRoute(stations: List<Station>, fuel: String, route: Ro
     return stations.mapNotNull { station ->
         val price = station.prices.firstOrNull { it.fuel == fuel }
         if (price == null || fuel in station.outOfStock) return@mapNotNull null
-        val (along, off) = index.locate(station.pinLat, station.pinLon) ?: return@mapNotNull null
-        AlongStation(station, price, along, off)
+        val at = index.locate(station.pinLat, station.pinLon) ?: return@mapNotNull null
+        // France drives on the right: a service area on the left serves the other direction.
+        if (station.motorway && !at.onRight && at.offKm < SERVICE_AREA_KM) return@mapNotNull null
+        AlongStation(station, price, at.alongKm, at.offKm)
     }.sortedBy { it.alongKm }
 }
 

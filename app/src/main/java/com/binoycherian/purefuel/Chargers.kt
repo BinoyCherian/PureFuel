@@ -42,8 +42,8 @@ internal fun chargersAlongRoute(chargers: List<Charger>, plug: String, route: Ro
     if (route.points.size < 2) return emptyList()
     val index = RouteIndex(route)
     return chargers.filter { plug in it.plugs }.mapNotNull { charger ->
-        val (along, off) = index.locate(charger.lat, charger.lon) ?: return@mapNotNull null
-        AlongCharger(charger, along, off)
+        val at = index.locate(charger.lat, charger.lon) ?: return@mapNotNull null
+        AlongCharger(charger, at.alongKm, at.offKm)
     }.sortedBy { it.alongKm }
 }
 
