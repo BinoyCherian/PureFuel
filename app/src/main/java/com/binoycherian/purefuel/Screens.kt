@@ -499,6 +499,7 @@ private fun Chip(selected: Boolean, label: String, modifier: Modifier = Modifier
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun VehicleDialog(initial: Vehicle?, onDismiss: () -> Unit, onSave: (Vehicle) -> Unit) {
     var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
@@ -550,7 +551,8 @@ internal fun VehicleDialog(initial: Vehicle?, onDismiss: () -> Unit, onSave: (Ve
                 }
                 Choice(stringResource(R.string.vehicle_type), type, vehicleTypes, { typeName(it) }) { type = it }
                 Text(stringResource(R.string.fuel), color = Muted, fontSize = 12.sp)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Wraps, so that no fuel is hidden off the side.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     fuelTypes.forEach { option ->
                         Chip(fuel == option, fuelName(option)) {
                             // Litres and kWh are not interchangeable.

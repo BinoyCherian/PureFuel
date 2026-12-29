@@ -92,7 +92,7 @@ internal fun PlaceSearch(trip: TripModel, end: TripEnd, here: Fix?, onLocate: ()
     }
 
     if (state.choices.isNotEmpty()) state.choices.forEach { Place(it) { trip.choose(it) } }
-    else if (places.recent.isNotEmpty()) {
+    else if (text.trim().length < 3 && places.recent.isNotEmpty()) {
         Text(stringResource(R.string.place_recent), color = Muted, fontSize = 12.sp)
         places.recent.forEach { Place(it) { trip.choose(it) } }
         TextButton(onClick = { trip.clearRecent() }) { Text(stringResource(R.string.place_clear_recent), color = Muted) }

@@ -20,6 +20,8 @@ internal data class TripState(
     val searching: TripEnd? = null,
     /** Set while the next place chosen is to be kept as Home or Work. */
     val saving: Shortcut? = null,
+    /** What the searched end held before, put back if the search is left without a choice. */
+    val before: Pair<String, GeoPlace?>? = null,
     val choices: List<GeoPlace> = emptyList(),
     /** How full the tank is at the start. */
     val startShare: Float = 0.5f,
@@ -127,7 +129,12 @@ internal class TripModel(
 
     fun type(end: TripEnd, text: String) {
         request++
-        state = state.copy(choosing = null, choices = emptyList(), busy = false, problem = TripProblem.NONE, route = null).let {
+        // On the search screen, the last suggestions stay until new ones arrive, so that the list does not jump.
+        val stay = state.searching != null && text.trim().length >= 3
+        state = state.copy(
+            choosing = state.choosing.takeIf { stay }, choices = if (stay) state.choices else emptyList(),
+            busy = false, problem = TripProblem.NONE, route = null
+        ).let {
             if (end == TripEnd.FROM) it.copy(from = text, fromPlace = null) else it.copy(to = text, toPlace = null)
         }
     }
@@ -164,6 +171,7 @@ internal class TripModel(
         request++
         state = state.copy(
             searching = end, saving = null, choosing = null, choices = emptyList(),
+            before = if (end == TripEnd.FROM) state.from to state.fromPlace else state.to to state.toPlace,
             busy = false, problem = TripProblem.NONE
         )
     }
@@ -171,7 +179,18 @@ internal class TripModel(
     fun closeSearch() {
         // Answers still on their way are no longer wanted.
         request++
+        val end = state.searching
+        val before = state.before
+        if (end != null && before != null) {
+            val (text, place) = if (end == TripEnd.FROM) state.from to state.fromPlace else state.to to state.toPlace
+            // Emptying the field is kept; half-typed text, or a Home or Work search left unfinished, is not.
+            if (state.saving != null || (place == null && text.isNotBlank())) {
+                state = if (end == TripEnd.FROM) state.copy(from = before.first, fromPlace = before.second)
+                else state.copy(to = before.first, toPlace = before.second)
+            }
+        }
         state = state.copy(
+            before = null,
             searching = null, saving = null, choosing = null, choices = emptyList(),
             busy = false, problem = TripProblem.NONE
         )
@@ -201,6 +220,7 @@ internal class TripModel(
         })
         state = if (end == TripEnd.FROM) state.copy(from = place.label, fromPlace = place, route = null)
         else state.copy(to = place.label, toPlace = place, route = null)
+        state = state.copy(before = null, saving = null)
         closeSearch()
     }
 
