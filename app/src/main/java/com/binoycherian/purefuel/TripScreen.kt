@@ -27,7 +27,7 @@ private val levels = listOf(0.1f to R.string.trip_level_low, 0.25f to R.string.t
 
 @Composable
 internal fun TripScreen(
-    trip: TripModel, vehicle: Vehicle, stations: List<Station>, here: Fix?,
+    trip: TripModel, vehicle: Vehicle, stations: List<Station>, here: Fix?, locating: Boolean,
     onBack: () -> Unit, onLocate: () -> Unit, onEditVehicle: () -> Unit, onDirections: (Station) -> Unit
 ) {
     val state = trip.state
@@ -44,7 +44,7 @@ internal fun TripScreen(
                 Text(stringResource(R.string.trip_title), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
             val route = state.route
-            if (route == null) TripForm(trip, vehicle, here, onLocate, onEditVehicle)
+            if (route == null) TripForm(trip, vehicle, here, locating, onLocate, onEditVehicle)
             else if (vehicle.electric) ElectricResult(trip, route, vehicle, onDirections)
             else TripResult(trip, route, vehicle, stations, onDirections)
         }
@@ -52,8 +52,20 @@ internal fun TripScreen(
 }
 
 @Composable
-private fun TripForm(trip: TripModel, vehicle: Vehicle, here: Fix?, onLocate: () -> Unit, onEditVehicle: () -> Unit) {
+private fun TripForm(
+    trip: TripModel, vehicle: Vehicle, here: Fix?, locating: Boolean, onLocate: () -> Unit, onEditVehicle: () -> Unit
+) {
     val state = trip.state
+    // Planning from the user's position waits for a new one: the last may be hours old.
+    var waiting by remember { mutableStateOf(false) }
+    var before by remember { mutableStateOf<Fix?>(null) }
+    var noFix by remember { mutableStateOf(false) }
+    LaunchedEffect(waiting, locating) {
+        if (!waiting || locating) return@LaunchedEffect
+        waiting = false
+        // A failed search leaves the old position in place.
+        if (here !== before) trip.plan(here) else noFix = true
+    }
     PlaceField(trip, TripEnd.FROM, state.from, stringResource(R.string.trip_from))
     if (state.from.isBlank()) {
         if (here != null) Text(stringResource(R.string.trip_from_here), color = Muted, fontSize = 12.sp)
@@ -80,15 +92,25 @@ private fun TripForm(trip: TripModel, vehicle: Vehicle, here: Fix?, onLocate: ()
         OutlinedButton(onClick = onEditVehicle) { Text(stringResource(R.string.edit_vehicle_title)) }
     }
     Problems(state)
+    if (waiting) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Accent)
+    if (noFix && state.from.isBlank()) Text(stringResource(R.string.trip_no_fix), color = Amber, fontSize = 13.sp)
     val hasStart = state.fromPlace != null || (state.from.isBlank() && here != null)
     Button(
-        onClick = { trip.plan(here) },
-        enabled = ready && hasStart && state.toPlace != null && !state.busy,
+        onClick = {
+            noFix = false
+            if (state.fromPlace != null) trip.plan(here)
+            else {
+                before = here
+                waiting = true
+                onLocate()
+            }
+        },
+        enabled = ready && hasStart && state.toPlace != null && !state.busy && !waiting,
         modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Night)
     ) { Text(stringResource(R.string.trip_plan), fontWeight = FontWeight.Bold) }
-    Text(stringResource(R.string.trip_privacy), color = Muted, fontSize = 10.sp)
+    Text(stringResource(if (vehicle.electric) R.string.trip_privacy_ev else R.string.trip_privacy), color = Muted, fontSize = 10.sp)
 }
 
 @Composable
@@ -133,8 +155,8 @@ private fun TripResult(
     val share = trip.state.startShare.toDouble()
     val plan = remember(route, stations, vehicle, share) {
         if (tank == null || consumption == null) null
-        else planStops(
-            stationsAlongRoute(stations, vehicle.fuel, route), route.km, tank, consumption, share, cheapestFirst
+        else planFuelStops(
+            stationsAlongRoute(stations, vehicle.fuel, route), route.km, tank, consumption, share, franceNow()
         )
     }
     val stops = plan?.stops.orEmpty()
@@ -163,7 +185,8 @@ private fun TripResult(
                 StationCard(NearbyStation(station, stop.at.price, stop.at.alongKm), onDirections)
             }
             plan.gapAfterKm?.let {
-                Text(stringResource(R.string.trip_gap, vehicle.fuel, it.roundToInt()), color = Amber, fontSize = 13.sp)
+                Text(if (stops.isEmpty()) stringResource(R.string.trip_gap, vehicle.fuel, it.roundToInt())
+                    else stringResource(R.string.trip_gap_later, vehicle.fuel, it.roundToInt()), color = Amber, fontSize = 13.sp)
             }
         }
     }

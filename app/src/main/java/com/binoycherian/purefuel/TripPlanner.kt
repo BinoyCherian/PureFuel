@@ -1,5 +1,6 @@
 package com.binoycherian.purefuel
 
+import java.time.LocalDateTime
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -43,6 +44,23 @@ private class Chunk(val segments: List<Segment>) {
     val maxX = segments.maxOf { max(it.ax, it.bx) } + MAX_OFF_ROUTE_KM
     val minY = segments.minOf { min(it.ay, it.by) } - MAX_OFF_ROUTE_KM
     val maxY = segments.maxOf { max(it.ay, it.by) } + MAX_OFF_ROUTE_KM
+}
+
+/**
+ * Fuel stops on recent prices. An old price may be wrong, or the station closed, so old ones are used
+ * only when the trip cannot be done without them.
+ */
+internal fun planFuelStops(
+    candidates: List<AlongStation>, totalKm: Double, tankLitres: Double, consumption: Double, startShare: Double,
+    now: LocalDateTime
+): TripPlan<AlongStation> {
+    fun old(at: AlongStation) = (priceAgeDays(at.price.updated, now) ?: 0L) > OLD_PRICE_DAYS
+    fun plan(from: List<AlongStation>, prefer: Comparator<AlongStation>) =
+        planStops(from, totalKm, tankLitres, consumption, startShare, prefer)
+    val recent = plan(candidates.filterNot(::old), cheapestFirst)
+    // Even then, a recent price wins over a cheaper old one.
+    return if (recent.gapAfterKm == null) recent
+    else plan(candidates, compareBy<AlongStation> { old(it) }.then(cheapestFirst))
 }
 
 /** Finds where a point lies along the route. */
