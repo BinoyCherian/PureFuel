@@ -133,4 +133,5 @@
     <string name="trip_no_fix">Position introuvable. Réessayez ou saisissez une adresse de départ.</string>
     <string name="trip_privacy_ev">Votre recherche, le départ et l’arrivée sont envoyés à l’IGN, le service public de cartographie. La zone le long du trajet est envoyée à l’ODRÉ pour trouver les bornes.</string>
     <string name="map_electric">Les bornes sont affichées dans Préparer un trajet</string>
+    <string name="trip_gap_later">Aucune station %1$s accessible après le km %2$d. Prévoyez une solution pour ce tronçon.</string>
 </resources>

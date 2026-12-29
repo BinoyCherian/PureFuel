@@ -54,9 +54,13 @@ internal fun planFuelStops(
     candidates: List<AlongStation>, totalKm: Double, tankLitres: Double, consumption: Double, startShare: Double,
     now: LocalDateTime
 ): TripPlan<AlongStation> {
-    fun plan(from: List<AlongStation>) = planStops(from, totalKm, tankLitres, consumption, startShare, cheapestFirst)
-    val recent = plan(candidates.filter { (priceAgeDays(it.price.updated, now) ?: 0L) <= OLD_PRICE_DAYS })
-    return if (recent.gapAfterKm == null) recent else plan(candidates)
+    fun old(at: AlongStation) = (priceAgeDays(at.price.updated, now) ?: 0L) > OLD_PRICE_DAYS
+    fun plan(from: List<AlongStation>, prefer: Comparator<AlongStation>) =
+        planStops(from, totalKm, tankLitres, consumption, startShare, prefer)
+    val recent = plan(candidates.filterNot(::old), cheapestFirst)
+    // Even then, a recent price wins over a cheaper old one.
+    return if (recent.gapAfterKm == null) recent
+    else plan(candidates, compareBy<AlongStation> { old(it) }.then(cheapestFirst))
 }
 
 /** Finds where a point lies along the route. */

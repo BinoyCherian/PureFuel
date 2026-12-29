@@ -185,7 +185,8 @@ private fun TripResult(
                 StationCard(NearbyStation(station, stop.at.price, stop.at.alongKm), onDirections)
             }
             plan.gapAfterKm?.let {
-                Text(stringResource(R.string.trip_gap, vehicle.fuel, it.roundToInt()), color = Amber, fontSize = 13.sp)
+                Text(if (stops.isEmpty()) stringResource(R.string.trip_gap, vehicle.fuel, it.roundToInt())
+                    else stringResource(R.string.trip_gap_later, vehicle.fuel, it.roundToInt()), color = Amber, fontSize = 13.sp)
             }
         }
     }

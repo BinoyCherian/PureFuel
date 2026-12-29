@@ -133,4 +133,5 @@
     <string name="trip_no_fix">Could not get your position. Try again, or type a start address.</string>
     <string name="trip_privacy_ev">Your search, start and destination are sent to IGN, the French public map service. The area along the route is sent to ODRÉ to find chargers.</string>
     <string name="map_electric">Chargers are shown in Plan a trip</string>
+    <string name="trip_gap_later">No %1$s station in reach after km %2$d. Plan another way to cover that part.</string>
 </resources>
