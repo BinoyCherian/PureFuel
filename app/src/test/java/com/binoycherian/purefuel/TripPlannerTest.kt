@@ -1,0 +1,64 @@
+package com.binoycherian.purefuel
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TripPlannerTest {
+    private fun station(id: String, lat: Double, lon: Double, price: Double) =
+        Station(id, "", "", "", lat, lon, listOf(FuelPrice("Gazole", price, "")), emptySet())
+
+    private fun along(id: String, km: Double, price: Double) =
+        AlongStation(station(id, 45.0, 2.0, price), FuelPrice("Gazole", price, ""), km, 0.0)
+
+    // Due north, about 111 km.
+    private val route = Route(listOf(RoutePoint(45.0, 2.0), RoutePoint(45.5, 2.0), RoutePoint(46.0, 2.0)), 111.0, 80.0)
+
+    @Test
+    fun onlyStationsWithinTwoKilometresAreKeptInDrivingOrder() {
+        val found = stationsAlongRoute(
+            listOf(station("far", 45.5, 2.05, 1.0), station("second", 45.75, 2.01, 1.8), station("first", 45.25, 2.0, 1.9)),
+            "Gazole", route
+        )
+
+        assertEquals(listOf("first", "second"), found.map { it.station.id })
+        assertEquals(27.75, found[0].alongKm, 0.5)
+    }
+
+    @Test
+    fun noStopWhenTheTankIsEnough() {
+        val plan = planStops(listOf(along("a", 50.0, 1.5)), 200.0, 50.0, 6.0, 0.5)
+
+        assertTrue(plan.stops.isEmpty())
+        assertNull(plan.gapAfterKm)
+    }
+
+    @Test
+    fun stopsAtTheCheapestStationBeforeTheReserve() {
+        // 25 L in a 50 L tank at 10 L/100 km: 200 km before the 5 L reserve.
+        val plan = planStops(
+            listOf(along("early", 20.0, 1.0), along("cheap", 150.0, 1.6), along("dear", 190.0, 1.9)),
+            400.0, 50.0, 10.0, 0.5
+        )
+
+        assertEquals(listOf("cheap"), plan.stops.map { it.at.station.id })
+        assertEquals(40.0, plan.stops[0].litres, 0.001)
+        assertNull(plan.gapAfterKm)
+    }
+
+    @Test
+    fun aStretchWithoutStationsIsReported() {
+        val plan = planStops(listOf(along("a", 150.0, 1.5)), 900.0, 50.0, 10.0, 0.5)
+
+        assertEquals(150.0, plan.gapAfterKm!!, 0.001)
+    }
+
+    @Test
+    fun nearlyEmptyUsesTheReserveToReachTheFirstStation() {
+        val plan = planStops(listOf(along("near", 10.0, 1.9), along("later", 40.0, 1.0)), 300.0, 50.0, 10.0, 0.05)
+
+        assertEquals("near", plan.stops.first().at.station.id)
+        assertNull(plan.gapAfterKm)
+    }
+}

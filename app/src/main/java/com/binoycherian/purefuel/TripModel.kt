@@ -1,0 +1,112 @@
+package com.binoycherian.purefuel
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.util.concurrent.Executor
+
+internal enum class TripProblem { NONE, NO_PLACE, NO_ROUTE, NETWORK }
+
+internal enum class TripEnd { FROM, TO }
+
+internal data class TripState(
+    val from: String = "",
+    val to: String = "",
+    /** Null with an empty [from] means the user's position. */
+    val fromPlace: GeoPlace? = null,
+    val toPlace: GeoPlace? = null,
+    val choosing: TripEnd? = null,
+    val choices: List<GeoPlace> = emptyList(),
+    /** How full the tank is at the start. */
+    val startShare: Float = 0.5f,
+    val busy: Boolean = false,
+    val problem: TripProblem = TripProblem.NONE,
+    val route: Route? = null
+)
+
+/** The trip being planned. Call from the main thread. */
+internal class TripModel(
+    private val background: Executor,
+    private val main: Executor,
+    private val search: (String) -> List<GeoPlace> = ::searchPlaces,
+    private val routing: (RoutePoint, RoutePoint) -> Route = ::fetchRoute,
+    private val naming: (List<Station>) -> List<Station> = StationIdentity::nameEach
+) {
+    var state by mutableStateOf(TripState())
+        private set
+
+    /** Stations of the suggested stops with their OpenStreetMap names, by ID. */
+    var named by mutableStateOf<Map<String, Station>>(emptyMap())
+        private set
+    private var asked = emptySet<String>()
+    private var request = 0
+
+    fun type(end: TripEnd, text: String) {
+        request++
+        state = state.copy(choosing = null, choices = emptyList(), busy = false, problem = TripProblem.NONE, route = null).let {
+            if (end == TripEnd.FROM) it.copy(from = text, fromPlace = null) else it.copy(to = text, toPlace = null)
+        }
+    }
+
+    fun find(end: TripEnd) {
+        val query = (if (end == TripEnd.FROM) state.from else state.to).trim()
+        // The service refuses shorter searches.
+        if (query.length < 3) return
+        run({ search(query) }) { places ->
+            if (places.isEmpty()) state.copy(problem = TripProblem.NO_PLACE)
+            else state.copy(choosing = end, choices = places)
+        }
+    }
+
+    fun choose(place: GeoPlace) {
+        val end = state.choosing ?: return
+        val chosen = if (end == TripEnd.FROM) state.copy(from = place.label, fromPlace = place)
+        else state.copy(to = place.label, toPlace = place)
+        state = chosen.copy(choosing = null, choices = emptyList())
+    }
+
+    fun startWith(share: Float) {
+        state = state.copy(startShare = share)
+    }
+
+    fun plan(here: Fix?) {
+        val to = state.toPlace ?: return
+        val from = state.fromPlace?.let { RoutePoint(it.lat, it.lon) }
+            ?: here?.takeIf { state.from.isBlank() }?.let { RoutePoint(it.lat, it.lon) } ?: return
+        run({ routing(from, RoutePoint(to.lat, to.lon)) }) { state.copy(route = it) }
+    }
+
+    fun change() {
+        state = state.copy(route = null)
+    }
+
+    /** Looks up names for the stops; without them the town is shown. */
+    fun name(stations: List<Station>) {
+        val missing = stations.filter { StationIdentity.displayName(it) == null && it.id !in asked }
+        if (missing.isEmpty()) return
+        asked = asked + missing.map { it.id }
+        background.execute {
+            val result = runCatching { naming(missing) }
+            main.execute {
+                result.onSuccess { found -> named = named + found.associateBy { it.id } }
+                    .onFailure { asked = asked - missing.map { it.id }.toSet() }
+            }
+        }
+    }
+
+    private fun <T> run(work: () -> T, done: (T) -> TripState) {
+        val current = ++request
+        state = state.copy(busy = true, problem = TripProblem.NONE, choosing = null, choices = emptyList())
+        background.execute {
+            val result = runCatching(work)
+            main.execute {
+                // The user has typed something else meanwhile.
+                if (current != request) return@execute
+                state = result.fold(
+                    { done(it) },
+                    { state.copy(problem = if (it is NoRouteException) TripProblem.NO_ROUTE else TripProblem.NETWORK) }
+                ).copy(busy = false)
+            }
+        }
+    }
+}

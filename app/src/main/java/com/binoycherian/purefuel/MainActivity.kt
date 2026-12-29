@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import java.util.concurrent.Executors
 
-internal enum class Page { HOME, MAP, ABOUT }
+internal enum class Page { HOME, MAP, ABOUT, TRIP }
 
 // The default 24 sp line height spreads out the small text on the cards.
 private val compactTypography = Typography().let {
@@ -48,6 +48,8 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
     private val handler = Handler(Looper.getMainLooper())
     private val preferences = application.getSharedPreferences("purefuel", Context.MODE_PRIVATE)
     private var identityLookupInFlight = false
+    private val tripWorker = Executors.newSingleThreadExecutor()
+    val trip = TripModel(tripWorker, { handler.post(it) })
 
     var search by mutableStateOf(SearchState())
         private set
@@ -112,6 +114,7 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
         controller.pause()
         worker.shutdown()
         identityWorker.shutdown()
+        tripWorker.shutdown()
     }
 }
 
@@ -168,6 +171,11 @@ class MainActivity : ComponentActivity() {
         CompositionLocalProvider(LocalMapHost provides mapHost) {
             when (model.page) {
                 Page.ABOUT -> AboutScreen(onBack = { model.page = Page.HOME })
+                Page.TRIP -> TripScreen(
+                    trip = model.trip, vehicle = vehicle, stations = search.stations, here = here,
+                    onBack = { model.page = Page.HOME }, onLocate = { requestSearch() },
+                    onEditVehicle = { editing = true }, onDirections = { openMap(it) }
+                )
                 Page.MAP -> MapScreen(
                     here = here, items = nearby, fuel = vehicle.fuel,
                     onBack = { model.page = Page.HOME }, onDirections = { openMap(it) }
@@ -196,7 +204,8 @@ class MainActivity : ComponentActivity() {
                     onShowMap = { model.page = Page.MAP },
                     onOpenMap = { openMap(it) },
                     onOpenAbout = { model.page = Page.ABOUT },
-                    listState = listState
+                    listState = listState,
+                    onPlanTrip = { model.page = Page.TRIP }
                 )
             }
         }

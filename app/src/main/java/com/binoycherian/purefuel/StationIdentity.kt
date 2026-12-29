@@ -93,6 +93,15 @@ internal object StationIdentity {
         return stations.map { matched[it.id] ?: it }
     }
 
+    /** One query for a few stations far apart, such as the stops of a trip. */
+    internal fun nameEach(stations: List<Station>): List<Station> {
+        if (stations.isEmpty()) return stations
+        val around = stations.joinToString("") {
+            "nwr(around:${MATCH_LIMIT_METRES.toInt()},${it.lat},${it.lon})[amenity=fuel];"
+        }
+        return match(stations, request("[out:json][timeout:20];($around);out center tags;"))
+    }
+
     internal fun request(query: String): List<Place> {
         val connection = URL(ENDPOINT).openConnection() as HttpURLConnection
         try {

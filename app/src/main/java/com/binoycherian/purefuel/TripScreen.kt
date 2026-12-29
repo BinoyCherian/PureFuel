@@ -1,0 +1,179 @@
+package com.binoycherian.purefuel
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Locale
+import kotlin.math.roundToInt
+
+private val levels = listOf(0.1f to R.string.trip_level_low, 0.25f to R.string.trip_level_quarter,
+    0.5f to R.string.trip_level_half, 0.75f to R.string.trip_level_three_quarters, 1f to R.string.trip_level_full)
+
+@Composable
+internal fun TripScreen(
+    trip: TripModel, vehicle: Vehicle, stations: List<Station>, here: Fix?,
+    onBack: () -> Unit, onLocate: () -> Unit, onEditVehicle: () -> Unit, onDirections: (Station) -> Unit
+) {
+    val state = trip.state
+    Surface(Modifier.fillMaxSize(), color = Night) {
+        Column(
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp)) {
+                    Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
+                }
+                Text(stringResource(R.string.trip_title), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+            val route = state.route
+            if (route == null) TripForm(trip, vehicle, here, onLocate, onEditVehicle)
+            else TripResult(trip, route, vehicle, stations, onDirections)
+        }
+    }
+}
+
+@Composable
+private fun TripForm(trip: TripModel, vehicle: Vehicle, here: Fix?, onLocate: () -> Unit, onEditVehicle: () -> Unit) {
+    val state = trip.state
+    PlaceField(trip, TripEnd.FROM, state.from, stringResource(R.string.trip_from))
+    if (state.from.isBlank()) {
+        if (here != null) Text(stringResource(R.string.trip_from_here), color = Muted, fontSize = 12.sp)
+        else OutlinedButton(onClick = onLocate) { Text(stringResource(R.string.trip_use_location)) }
+    }
+    PlaceField(trip, TripEnd.TO, state.to, stringResource(R.string.trip_to))
+
+    Text(stringResource(R.string.trip_fuel_level), color = Muted, fontSize = 12.sp)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        levels.forEach { (share, label) ->
+            FilterChip(
+                selected = state.startShare == share, onClick = { trip.startWith(share) },
+                label = { Text(stringResource(label)) }, border = null,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = Panel, selectedContainerColor = Accent, selectedLabelColor = Night
+                )
+            )
+        }
+    }
+
+    val ready = vehicle.consumption != null && vehicle.tankLitres != null
+    if (!ready) {
+        Text(stringResource(R.string.trip_needs_figures, vehicle.name), color = Amber, fontSize = 13.sp)
+        OutlinedButton(onClick = onEditVehicle) { Text(stringResource(R.string.edit_vehicle_title)) }
+    }
+    Problems(state)
+    val hasStart = state.fromPlace != null || (state.from.isBlank() && here != null)
+    Button(
+        onClick = { trip.plan(here) },
+        enabled = ready && hasStart && state.toPlace != null && !state.busy,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Night)
+    ) { Text(stringResource(R.string.trip_plan), fontWeight = FontWeight.Bold) }
+    Text(stringResource(R.string.trip_privacy), color = Muted, fontSize = 10.sp)
+}
+
+@Composable
+private fun PlaceField(trip: TripModel, end: TripEnd, text: String, label: String) {
+    val state = trip.state
+    OutlinedTextField(
+        value = text, onValueChange = { trip.type(end, it) }, label = { Text(label) }, singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { trip.find(end) }),
+        trailingIcon = {
+            TextButton(onClick = { trip.find(end) }, enabled = text.trim().length >= 3 && !state.busy) {
+                Text(stringResource(R.string.trip_search))
+            }
+        }
+    )
+    if (state.choosing == end) state.choices.forEach { place ->
+        TextButton(onClick = { trip.choose(place) }, modifier = Modifier.fillMaxWidth()) {
+            Text(place.label, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun Problems(state: TripState) {
+    if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Accent)
+    val message = when (state.problem) {
+        TripProblem.NONE -> return
+        TripProblem.NO_PLACE -> R.string.trip_no_place
+        TripProblem.NO_ROUTE -> R.string.trip_no_route
+        TripProblem.NETWORK -> R.string.trip_network
+    }
+    Text(stringResource(message), color = Amber, fontSize = 13.sp)
+}
+
+@Composable
+private fun TripResult(
+    trip: TripModel, route: Route, vehicle: Vehicle, stations: List<Station>, onDirections: (Station) -> Unit
+) {
+    val tank = vehicle.tankLitres
+    val consumption = vehicle.consumption
+    val share = trip.state.startShare.toDouble()
+    val plan = remember(route, stations, vehicle, share) {
+        if (tank == null || consumption == null) null
+        else planStops(stationsAlongRoute(stations, vehicle.fuel, route), route.km, tank, consumption, share)
+    }
+    val stops = plan?.stops.orEmpty()
+    LaunchedEffect(stops) { trip.name(stops.map { it.at.station }) }
+    val shown = stops.map { it to (trip.named[it.at.station.id] ?: it.at.station) }
+    val items = remember(shown) {
+        shown.map { (stop, station) -> NearbyStation(station, stop.at.price, stop.at.alongKm) }
+    }
+    val start = route.points.first()
+
+    Box(Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(20.dp)).background(Panel)) {
+        StationMap(Fix(start.lat, start.lon), items, Modifier.fillMaxSize(), route.points) {}
+    }
+    Attribution()
+    Text(trip.state.to, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    val minutes = route.minutes.roundToInt()
+    Text(
+        stringResource(R.string.trip_summary, route.km.roundToInt(), minutes / 60, minutes % 60),
+        color = Muted, fontSize = 13.sp
+    )
+    OutlinedButton(onClick = { trip.change() }) { Text(stringResource(R.string.trip_change)) }
+
+    when {
+        plan == null -> Text(stringResource(R.string.trip_needs_figures, vehicle.name), color = Amber, fontSize = 13.sp)
+        stations.isEmpty() -> Text(stringResource(R.string.trip_no_prices), color = Amber, fontSize = 13.sp)
+        else -> {
+            if (stops.isEmpty() && plan.gapAfterKm == null) Text(stringResource(R.string.trip_no_stop), fontSize = 15.sp)
+            else if (stops.isNotEmpty()) Text(
+                stringResource(R.string.trip_total, String.format(Locale.FRANCE, "%.2f €", stops.sumOf { it.cost })),
+                fontSize = 13.sp
+            )
+            shown.forEachIndexed { index, (stop, station) ->
+                Text(
+                    stringResource(R.string.trip_stop, index + 1, stop.at.alongKm.roundToInt(),
+                        String.format(Locale.FRANCE, "%.1f", stop.at.offKm), stop.litres.roundToInt()),
+                    color = Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                )
+                StationCard(NearbyStation(station, stop.at.price, stop.at.alongKm), onDirections)
+            }
+            plan.gapAfterKm?.let {
+                Text(stringResource(R.string.trip_gap, vehicle.fuel, it.roundToInt()), color = Amber, fontSize = 13.sp)
+            }
+        }
+    }
+}
