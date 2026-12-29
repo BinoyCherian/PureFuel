@@ -33,7 +33,7 @@ private fun <T> get(url: String, read: (Int, String) -> T): T {
 }
 
 internal fun searchPlaces(query: String): List<GeoPlace> =
-    get("$SEARCH_URL?q=${URLEncoder.encode(query.trim().take(200), "UTF-8")}&limit=5") { code, body ->
+    get("$SEARCH_URL?q=${URLEncoder.encode(query.trim().take(200), "UTF-8")}&limit=5&autocomplete=1") { code, body ->
         if (code !in 200..299) throw IOException("Address search $code")
         parsePlaces(body)
     }
