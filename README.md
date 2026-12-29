@@ -64,7 +64,7 @@ On later launches, saved prices are available immediately. The app refreshes the
 
 The app reads station coordinates, prices, price update timestamps and reported stock-outs on-device. Prices are attributed to the station's declared update time; a feed download time is not presented as the price update time.
 
-The official dataset does not publish station brand/name. PureFuel therefore makes one best-effort, area-based lookup to OpenStreetMap (repeated only after moving more than 10 km or after 7 days; 12 hours if no name was found) and matches nearby fuel POIs to official station coordinates within 150 metres. When OSM has a name, brand or operator, it is shown; otherwise the app falls back to the city/address and a generic fuel-pump icon. OSM identity is never used for prices and is not guaranteed to be complete or current. The lookup centre is rounded to roughly 1 km before it is sent. See the privacy policy for details.
+The official dataset does not publish station brand/name. PureFuel therefore makes one best-effort, area-based lookup to OpenStreetMap (repeated only after moving more than 10 km or after 7 days; 12 hours if no name was found) and matches nearby fuel POIs to official station coordinates within 150 metres. When OSM has a name, brand or operator, it is shown; otherwise the app falls back to the city/address and a generic fuel-pump icon. OSM identity is never used for prices and is not guaranteed to be complete or current. The lookup centre is rounded to roughly 1 km before it is sent. See the [privacy policy](https://github.com/BinoyCherian/privacy-policies/blob/main/purefuel/privacy-policy.md) for details.
 
 Results can be sorted by price or distance within 5, 10, 20 or 50 km.
 

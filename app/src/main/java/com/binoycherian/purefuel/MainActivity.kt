@@ -112,7 +112,7 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
     }
 
     override fun onCleared() {
-        controller.pause()
+        controller.close()
         worker.shutdown()
         identityWorker.shutdown()
         tripWorker.shutdown()

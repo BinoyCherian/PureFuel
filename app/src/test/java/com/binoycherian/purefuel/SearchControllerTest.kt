@@ -60,6 +60,31 @@ class SearchControllerTest {
         assertTrue(tasks.isEmpty())
     }
 
+    @Test fun closingDuringCacheLoadDoesNotStartDownloadOnTerminatedExecutor() {
+        val pending = mutableListOf<Runnable>()
+        var rejectNewTasks = false
+        val guardedController = SearchController(
+            locator, { result() }, store,
+            Executor {
+                if (rejectNewTasks) throw java.util.concurrent.RejectedExecutionException()
+                pending.add(it)
+            },
+            Executor { it.run() }, { now }
+        ) {}
+
+        guardedController.start()
+        assertEquals(1, pending.size)
+
+        // Simulate ViewModel.onCleared() shutting down its worker before the
+        // cache-load result is delivered back to the main thread.
+        rejectNewTasks = true
+        guardedController.close()
+        pending.removeAt(0).run()
+
+        assertTrue(pending.isEmpty())
+        assertTrue(guardedController.state.stations.isEmpty())
+    }
+
     @Test fun dayOldPricesAreShownThenReplaced() {
         store.saved = StationCacheSnapshot(listOf(old), now - StationCache.MAX_AGE_MILLIS)
         controller.start()

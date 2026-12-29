@@ -196,7 +196,7 @@ internal fun HomeScreen(
         }
     }
 
-    fun androidx.compose.foundation.lazy.LazyListScope.Results() {
+    fun androidx.compose.foundation.lazy.LazyListScope.Results(compact: Boolean = false) {
         if (!hasStations) return
         if (outsideFrance) {
             item(key = "outside-france") {
@@ -257,7 +257,7 @@ internal fun HomeScreen(
             val lowest = nearby.minOf { it.price.value }
             // A repeated ID would crash the list.
             items(nearby.distinctBy { it.station.id }.take(LIST_LIMIT), key = { "station-${it.station.id}" }) { station ->
-                StationCard(station, onOpenMap, lowest = station.price.value == lowest)
+                StationCard(station, onOpenMap, lowest = station.price.value == lowest, compact = compact)
             }
             if (nearby.size > LIST_LIMIT) {
                 item(key = "results-limit") {
@@ -290,19 +290,19 @@ internal fun HomeScreen(
                 val mapAboveList = maxHeight >= 480.dp
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Column(
-                        Modifier.weight(0.85f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                        Modifier.weight(if (mapAboveList) 0.85f else 1.15f).fillMaxHeight().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Header(); Garage(); SearchAction()
                         if (!mapAboveList) MapPreview(here, nearby, onShowMap, onPlanTrip, mapHeight = 150, electric = vehicle.electric)
                     }
-                    Column(Modifier.weight(1.15f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(if (mapAboveList) 1.15f else 0.85f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (mapAboveList) MapPreview(here, nearby, onShowMap, onPlanTrip, mapHeight = 190, electric = vehicle.electric)
                         LazyColumn(
                             Modifier.weight(1f).fillMaxWidth().testTag("results"),
                             state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Results()
+                            Results(compact = !mapAboveList)
                             item(key = "footer") { Footer() }
                         }
                     }
@@ -348,7 +348,7 @@ private fun Chips(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) 
 }
 
 @Composable
-internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit, lowest: Boolean = false) {
+internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit, lowest: Boolean = false, compact: Boolean = false) {
     val station = item.station
     val age = priceAgeDays(item.price.updated, franceNow())
     val largeText = LocalDensity.current.fontScale > 1.3f
@@ -361,16 +361,19 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit, lowe
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel)
             .border(1.5.dp, if (lowest) Accent else Color.Transparent, RoundedCornerShape(18.dp))
             .clickable(onClickLabel = stringResource(R.string.get_directions), role = Role.Button) { onOpenMap(station) }
-            .padding(14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(if (compact) 11.dp else 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Night),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(painterResource(R.drawable.ic_fuel_station), contentDescription = stringResource(R.string.station_icon_description),
-                tint = Accent, modifier = Modifier.size(24.dp))
+        // The narrow landscape column gives the icon's room to the address.
+        if (!compact) {
+            Box(
+                Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(Night),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(painterResource(R.drawable.ic_fuel_station), contentDescription = stringResource(R.string.station_icon_description),
+                    tint = Accent, modifier = Modifier.size(24.dp))
+            }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             if (lowest) Text(stringResource(R.string.lowest_price), color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -440,7 +443,7 @@ internal fun AboutScreen(onBack: () -> Unit) {
                         Spacer(Modifier.height(40.dp))
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel)) {
                             AboutLink(R.drawable.ic_privacy, stringResource(R.string.privacy_policy)) {
-                                open(Intent.ACTION_VIEW, "https://github.com/BinoyCherian/PureFuel/blob/main/docs/privacy-policy.md")
+                                open(Intent.ACTION_VIEW, "https://github.com/BinoyCherian/privacy-policies/blob/main/purefuel/privacy-policy.md")
                             }
                             HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = Muted.copy(alpha = 0.18f))
                             AboutLink(R.drawable.ic_mail, stringResource(R.string.contact), detail = "binoy.cherian.pro@gmail.com") {
