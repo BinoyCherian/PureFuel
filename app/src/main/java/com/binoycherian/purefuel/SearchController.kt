@@ -45,8 +45,10 @@ internal class SearchController(
     var state = SearchState()
         private set
     private var request = 0
+    @Volatile private var closed = false
 
     private fun update(next: SearchState) {
+        if (closed) return
         state = next
         onChange(next)
     }
@@ -56,9 +58,11 @@ internal class SearchController(
 
     /** Loads the saved prices, and downloads new ones when they are missing or an hour old. */
     fun start() {
+        if (closed) return
         background.execute {
             val cached = store.load()
-            main.execute {
+            main.execute startResult@{
+                if (closed) return@startResult
                 if (cached != null && state.stations.isEmpty()) {
                     update(state.copy(stations = cached.stations, fetchedAtMillis = cached.fetchedAtMillis,
                         status = Status.Saved(cached.fetchedAtMillis)))
@@ -70,12 +74,14 @@ internal class SearchController(
 
     /** Adds station names found after the prices arrived. */
     fun identify(named: List<Station>) {
+        if (closed) return
         update(state.copy(stations = StationIdentity.carryOver(named, state.stations)))
         // A download in progress saves them when it ends.
         if (!state.updating) saveNames()
     }
 
     private fun saveNames() {
+        if (closed) return
         if (state.stations.none { StationIdentity.displayName(it) != null }) return
         val snapshot = StationCacheSnapshot(state.stations, state.fetchedAtMillis)
         background.execute { runCatching { store.save(snapshot) } }
@@ -86,6 +92,7 @@ internal class SearchController(
 
     /** Finds the position, and downloads prices only when the saved ones are too old. */
     fun search(fine: Boolean) {
+        if (closed) return
         val current = ++request
         if (state.stations.isEmpty() || StationCache.isStale(state.fetchedAtMillis, clock())) download()
         if (!locator.isEnabled()) {
@@ -110,7 +117,7 @@ internal class SearchController(
 
     /** One download at a time. A failed one never replaces good prices. */
     private fun download() {
-        if (state.updating) return
+        if (closed || state.updating) return
         update(state.copy(updating = true,
             status = if (state.stations.isEmpty()) Status.Downloading else state.status))
         val known = state.stations
@@ -121,7 +128,8 @@ internal class SearchController(
                     runCatching { store.save(it) }
                 }
             }
-            main.execute {
+            main.execute downloadResult@{
+                if (closed) return@downloadResult
                 // A location problem stays on screen; it matters more than the download.
                 val locationProblem = state.problem != Problem.NONE && state.problem != Problem.DOWNLOAD
                 result.onSuccess {
@@ -146,6 +154,14 @@ internal class SearchController(
                 }
             }
         }
+    }
+
+    /** Prevents queued work from restarting downloads after the owning ViewModel is cleared. */
+    fun close() {
+        if (closed) return
+        closed = true
+        request++
+        if (state.loading) locator.cancel()
     }
 
     /** Stops reading the location when the app leaves the screen. A download carries on. */
