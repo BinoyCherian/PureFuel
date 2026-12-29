@@ -86,6 +86,20 @@ private fun TripForm(
         }
     }
 
+    if (!vehicle.electric) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(false to R.string.trip_any_station, true to R.string.trip_motorway_only).forEach { (only, label) ->
+                FilterChip(
+                    selected = state.motorwayOnly == only, onClick = { trip.onlyMotorway(only) },
+                    label = { Text(stringResource(label)) }, border = null,
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = Panel, selectedContainerColor = Accent, selectedLabelColor = Night
+                    )
+                )
+            }
+        }
+    }
+
     val ready = vehicle.consumption != null && vehicle.tankLitres != null
     if (!ready) {
         Text(stringResource(needsFigures(vehicle), vehicle.name), color = Amber, fontSize = 13.sp)
@@ -153,13 +167,24 @@ private fun TripResult(
     val tank = vehicle.tankLitres
     val consumption = vehicle.consumption
     val share = trip.state.startShare.toDouble()
-    val plan = remember(route, stations, vehicle, share) {
+    val motorwayOnly = trip.state.motorwayOnly
+    val nearby = remember(route, stations, vehicle.fuel, motorwayOnly) {
+        stationsAlongRoute(stations, vehicle.fuel, route).filter { !motorwayOnly || it.station.motorway }
+    }
+    val detours = trip.detours
+    val plan = remember(route, nearby, vehicle, share, detours) {
         if (tank == null || consumption == null) null
         else planFuelStops(
-            stationsAlongRoute(stations, vehicle.fuel, route), route.km, tank, consumption, share, franceNow()
+            nearby.filter { (detours[it.station.id] ?: 0.0) <= MAX_DETOUR_KM },
+            route.km, tank, consumption, share, franceNow()
         )
     }
     val stops = plan?.stops.orEmpty()
+    LaunchedEffect(route, stops) {
+        trip.measure(route, stops.map {
+            StopCheck(it.at.station.id, it.at.alongKm, RoutePoint(it.at.station.pinLat, it.at.station.pinLon))
+        })
+    }
     LaunchedEffect(stops) { trip.name(stops.map { it.at.station }) }
     val shown = stops.map { it to (trip.named[it.at.station.id] ?: it.at.station) }
     val items = remember(shown) {
@@ -182,6 +207,7 @@ private fun TripResult(
                         String.format(Locale.FRANCE, "%.1f", stop.at.offKm), stop.amount.roundToInt()),
                     color = Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
                 )
+                DetourNote(trip, station.id, station.motorway)
                 StationCard(NearbyStation(station, stop.at.price, stop.at.alongKm), onDirections)
             }
             plan.gapAfterKm?.let {
@@ -190,6 +216,23 @@ private fun TripResult(
             }
         }
     }
+}
+
+private fun chargerId(charger: Charger) = "${charger.lat},${charger.lon}"
+
+/** How far the stop really is by road. */
+@Composable
+private fun DetourNote(trip: TripModel, id: String, motorway: Boolean) {
+    val extra = trip.detours[id]
+    val detour = when {
+        extra != null -> stringResource(R.string.trip_detour, String.format(Locale.FRANCE, "%.1f", extra))
+        id in trip.unmeasured -> stringResource(R.string.trip_detour_unknown)
+        else -> stringResource(R.string.trip_detour_checking)
+    }
+    Text(
+        if (motorway) "${stringResource(R.string.trip_motorway)} · $detour" else detour,
+        color = if (id in trip.unmeasured) Amber else Muted, fontSize = 11.sp
+    )
 }
 
 private fun needsFigures(vehicle: Vehicle) =
@@ -219,14 +262,24 @@ private fun ElectricResult(trip: TripModel, route: Route, vehicle: Vehicle, onDi
     val battery = vehicle.tankLitres
     val consumption = vehicle.consumption
     val share = trip.state.startShare.toDouble()
-    val plan = remember(route, chargers, vehicle, share) {
-        if (chargers == null || battery == null || consumption == null) null
+    val detours = trip.detours
+    val nearby = remember(route, chargers, vehicle.plug) {
+        chargers?.let { chargersAlongRoute(it, vehicle.plug ?: PLUG_CCS, route) }
+    }
+    val plan = remember(route, nearby, vehicle, share, detours) {
+        if (nearby == null || battery == null || consumption == null) null
         else planStops(
-            chargersAlongRoute(chargers, vehicle.plug ?: PLUG_CCS, route), route.km, battery, consumption, share,
-            fastestFirst(vehicle.chargeKw), 0.8
+            nearby.filter { (detours[chargerId(it.charger)] ?: 0.0) <= MAX_DETOUR_KM },
+            route.km, battery, consumption, share, fastestFirst(vehicle.chargeKw), 0.8
         )
     }
     val stops = plan?.stops.orEmpty()
+    LaunchedEffect(route, stops) {
+        trip.measure(route, stops.map {
+            val charger = it.at.charger
+            StopCheck(chargerId(charger), it.at.alongKm, RoutePoint(charger.lat, charger.lon))
+        })
+    }
     val fallback = stringResource(R.string.charger_fallback)
     val items = remember(stops) {
         stops.mapIndexed { index, stop ->
@@ -261,6 +314,7 @@ private fun ElectricResult(trip: TripModel, route: Route, vehicle: Vehicle, onDi
                     chargeMinutes(stop.amount, charger.kw, vehicle.chargeKw)),
                 color = Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
             )
+            DetourNote(trip, chargerId(charger), motorway = false)
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel).padding(14.dp)) {
                 Text(station.osmName ?: fallback, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 if (charger.address.isNotBlank()) Text(charger.address, color = Muted, fontSize = 11.sp)

@@ -54,12 +54,17 @@ internal fun parsePlaces(body: String): List<GeoPlace> {
     }
 }
 
-internal fun fetchRoute(from: RoutePoint, to: RoutePoint): Route {
+internal fun fetchRoute(from: RoutePoint, to: RoutePoint): Route = requestRoute(from, to, null)
+
+internal fun fetchRouteVia(from: RoutePoint, via: RoutePoint, to: RoutePoint): Route = requestRoute(from, to, via)
+
+private fun requestRoute(from: RoutePoint, to: RoutePoint, via: RoutePoint?): Route {
+    val through = if (via == null) "" else "&intermediates=${via.lon},${via.lat}"
     var failure: IOException = NoRouteException()
     for (engine in ROUTE_ENGINES) {
         val url = "$ROUTE_URL?resource=$engine&start=${from.lon},${from.lat}&end=${to.lon},${to.lat}" +
             "&profile=car&optimization=fastest&geometryFormat=geojson&getSteps=false" +
-            "&distanceUnit=kilometer&timeUnit=minute"
+            "&distanceUnit=kilometer&timeUnit=minute$through"
         try {
             return get(url) { code, body ->
                 when {

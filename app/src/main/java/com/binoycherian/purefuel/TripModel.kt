@@ -19,19 +19,26 @@ internal data class TripState(
     val choices: List<GeoPlace> = emptyList(),
     /** How full the tank is at the start. */
     val startShare: Float = 0.5f,
+    val motorwayOnly: Boolean = false,
     val busy: Boolean = false,
     val problem: TripProblem = TripProblem.NONE,
     val route: Route? = null
 )
 
 /** The trip being planned. Call from the main thread. */
+/** A suggested stop whose detour is to be measured. */
+internal data class StopCheck(val id: String, val alongKm: Double, val point: RoutePoint)
+
+private const val MAX_CHECKS = 30
+
 internal class TripModel(
     private val background: Executor,
     private val main: Executor,
     private val search: (String) -> List<GeoPlace> = ::searchPlaces,
     private val routing: (RoutePoint, RoutePoint) -> Route = ::fetchRoute,
     private val naming: (List<Station>) -> List<Station> = StationIdentity::nameEach,
-    private val charging: (Route) -> List<Charger> = ::fetchChargers
+    private val charging: (Route) -> List<Charger> = ::fetchChargers,
+    private val via: (RoutePoint, RoutePoint, RoutePoint) -> Route = ::fetchRouteVia
 ) {
     var state by mutableStateOf(TripState())
         private set
@@ -62,6 +69,51 @@ internal class TripModel(
                 chargersFailed = result.isFailure
             }
         }
+    }
+
+    /** Extra kilometres of the measured stops, and those that could not be measured. */
+    var detours by mutableStateOf<Map<String, Double>>(emptyMap())
+        private set
+    var unmeasured by mutableStateOf<Set<String>>(emptySet())
+        private set
+    private var detoursFor: Route? = null
+    private val measuring = mutableSetOf<String>()
+
+    fun measure(route: Route, stops: List<StopCheck>) {
+        if (detoursFor !== route) {
+            detoursFor = route
+            detours = emptyMap()
+            unmeasured = emptySet()
+            measuring.clear()
+        }
+        stops.forEach { stop ->
+            if (stop.id in detours || stop.id in unmeasured || stop.id in measuring) return@forEach
+            // A limit, so that an odd route cannot send requests without end.
+            if (detours.size + unmeasured.size + measuring.size >= MAX_CHECKS) {
+                unmeasured = unmeasured + stop.id
+                return@forEach
+            }
+            measuring.add(stop.id)
+            background.execute {
+                val result = runCatching { detourKm(route, stop.alongKm, stop.point, via) }
+                main.execute {
+                    if (detoursFor !== route) return@execute
+                    measuring.remove(stop.id)
+                    result.onSuccess { detours = detours + (stop.id to it) }.onFailure {
+                        // No road through it at all is as bad as a very long one.
+                        if (it is NoRouteException) {
+                            detours = detours + (stop.id to Double.MAX_VALUE)
+                        } else {
+                            unmeasured = unmeasured + stop.id
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun onlyMotorway(only: Boolean) {
+        state = state.copy(motorwayOnly = only)
     }
 
     fun type(end: TripEnd, text: String) {

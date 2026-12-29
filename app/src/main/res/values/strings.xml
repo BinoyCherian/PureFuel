@@ -134,4 +134,10 @@
     <string name="trip_privacy_ev">Your search, start and destination are sent to IGN, the French public map service. The area along the route is sent to ODRÉ to find chargers.</string>
     <string name="map_electric">Chargers are shown in Plan a trip</string>
     <string name="trip_gap_later">No %1$s station in reach after km %2$d. Plan another way to cover that part.</string>
+    <string name="trip_any_station">Any station</string>
+    <string name="trip_motorway_only">Motorway only</string>
+    <string name="trip_motorway">Motorway</string>
+    <string name="trip_detour">Detour by road: +%1$s km</string>
+    <string name="trip_detour_checking">Checking the detour…</string>
+    <string name="trip_detour_unknown">Detour not checked. Look at the map before relying on this stop.</string>
 </resources>
