@@ -9,6 +9,7 @@ PureFuel has no ads, accounts, analytics or tracking.
 - **In-app map** tiles are downloaded from OpenFreeMap. That provider receives your IP address and the map area shown, which is usually around you.
 - **Station names and operators** may be matched from OpenStreetMap data. Coverage is incomplete and names can be missing or out of date. The official government feed remains the source for station coordinates and fuel prices.
 - **Trip planning** sends what you type in the trip search, and the start and destination of the route (your position if you start from it), to IGN's Géoplateforme (data.geopf.fr), the French public map service. The stations suggested as stops are looked up by their position on the OpenStreetMap Overpass service to find their names.
+- **Electric trip planning** also sends the areas covering your route to the ODRÉ open data service (odre.opendatasoft.com) to find charging points.
 - **Directions** passes the station's position to the map app you choose, which has its own privacy policy.
 
 Contact: binoy.cherian.pro@gmail.com

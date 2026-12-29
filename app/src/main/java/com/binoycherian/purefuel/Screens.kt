@@ -54,7 +54,7 @@ internal val Amber = Color(0xFFFF8A4C)
 
 private const val LIST_LIMIT = 30
 
-private val fuelTypes = listOf("Gazole", "SP95-E10", "SP98", "SP95", "E85", "GPLc")
+private val fuelTypes = listOf("Gazole", "SP95-E10", "SP98", "SP95", "E85", "GPLc", ELECTRIC)
 private val vehicleTypes = listOf("Car", "Motorcycle", "Van", "Truck", "Camper")
 private val radiusChoices = listOf(5, 10, 20, 50)
 
@@ -68,6 +68,9 @@ private fun typeName(type: String): String = when (type) {
     "Camper" -> stringResource(R.string.type_camper)
     else -> type
 }
+
+@Composable
+internal fun fuelName(fuel: String): String = if (fuel == ELECTRIC) stringResource(R.string.fuel_electric) else fuel
 
 private fun price(value: Double) = String.format(Locale.FRANCE, "%.3f €", value)
 private fun money(value: Double) = String.format(Locale.FRANCE, "%.2f €", value)
@@ -144,7 +147,7 @@ internal fun HomeScreen(
                         Column(Modifier.widthIn(min = 116.dp).padding(horizontal = 13.dp, vertical = 9.dp)) {
                             Text(item.name, color = if (active) Accent else Color.White,
                                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            Text("${typeName(item.type)} · ${item.fuel}", color = Muted, fontSize = 10.sp, maxLines = 1)
+                            Text("${typeName(item.type)} · ${fuelName(item.fuel)}", color = Muted, fontSize = 10.sp, maxLines = 1)
                         }
                     }
                 }
@@ -198,6 +201,13 @@ internal fun HomeScreen(
         if (outsideFrance) {
             item(key = "outside-france") {
                 Text(stringResource(R.string.outside_france), color = Amber, fontSize = 13.sp)
+            }
+            return
+        }
+
+        if (vehicle.electric) {
+            item(key = "electric") {
+                Text(stringResource(R.string.electric_home), color = Muted, fontSize = 13.sp)
             }
             return
         }
@@ -481,6 +491,11 @@ internal fun VehicleDialog(initial: Vehicle?, onDismiss: () -> Unit, onSave: (Ve
     val badFill = fill.isNotBlank() && litres == null
     val tankLitres = parseFigure(tank, 2.0..1500.0)
     val badTank = tank.isNotBlank() && tankLitres == null
+    var plug by rememberSaveable { mutableStateOf(initial?.plug ?: PLUG_CCS) }
+    var charge by rememberSaveable { mutableStateOf(figure(initial?.chargeKw)) }
+    val electric = fuel == ELECTRIC
+    val chargeKw = parseFigure(charge, 3.0..500.0)
+    val badCharge = electric && charge.isNotBlank() && chargeKw == null
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Panel,
@@ -490,16 +505,25 @@ internal fun VehicleDialog(initial: Vehicle?, onDismiss: () -> Unit, onSave: (Ve
                 OutlinedTextField(value = name, onValueChange = { name = it },
                     label = { Text(stringResource(R.string.vehicle_name)) }, singleLine = true)
                 Choice(stringResource(R.string.vehicle_type), type, vehicleTypes, { typeName(it) }) { type = it }
-                Choice(stringResource(R.string.fuel), fuel, fuelTypes) { fuel = it }
-                FigureField(stringResource(R.string.consumption), consumption, badConsumption) { consumption = it }
-                FigureField(stringResource(R.string.usual_fill), fill, badFill) { fill = it }
-                FigureField(stringResource(R.string.tank_size), tank, badTank) { tank = it }
+                Choice(stringResource(R.string.fuel), fuel, fuelTypes, { fuelName(it) }) {
+                    // Litres and kWh are not interchangeable.
+                    if ((it == ELECTRIC) != electric) { consumption = ""; fill = ""; tank = "" }
+                    fuel = it
+                }
+                FigureField(stringResource(if (electric) R.string.consumption_ev else R.string.consumption), consumption, badConsumption) { consumption = it }
+                if (!electric) FigureField(stringResource(R.string.usual_fill), fill, badFill) { fill = it }
+                FigureField(stringResource(if (electric) R.string.battery_size else R.string.tank_size), tank, badTank) { tank = it }
+                if (electric) {
+                    Choice(stringResource(R.string.plug), plug, listOf(PLUG_CCS, PLUG_CHADEMO)) { plug = it }
+                    FigureField(stringResource(R.string.charge_power), charge, badCharge) { charge = it }
+                }
             }
         },
         confirmButton = {
             TextButton(
-                enabled = name.isNotBlank() && !badConsumption && !badFill && !badTank,
-                onClick = { onSave(Vehicle(name.trim(), type, fuel, litresPer100, litres, tankLitres)) }
+                enabled = name.isNotBlank() && !badConsumption && !badFill && !badTank && !badCharge,
+                onClick = { onSave(Vehicle(name.trim(), type, fuel, litresPer100, litres.takeIf { !electric }, tankLitres,
+                    plug.takeIf { electric }, chargeKw.takeIf { electric })) }
             ) {
                 Text(stringResource(if (initial == null) R.string.add else R.string.save))
             }

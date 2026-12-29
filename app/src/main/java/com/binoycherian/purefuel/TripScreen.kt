@@ -45,6 +45,7 @@ internal fun TripScreen(
             }
             val route = state.route
             if (route == null) TripForm(trip, vehicle, here, onLocate, onEditVehicle)
+            else if (vehicle.electric) ElectricResult(trip, route, vehicle, onDirections)
             else TripResult(trip, route, vehicle, stations, onDirections)
         }
     }
@@ -60,7 +61,7 @@ private fun TripForm(trip: TripModel, vehicle: Vehicle, here: Fix?, onLocate: ()
     }
     PlaceField(trip, TripEnd.TO, state.to, stringResource(R.string.trip_to))
 
-    Text(stringResource(R.string.trip_fuel_level), color = Muted, fontSize = 12.sp)
+    Text(stringResource(if (vehicle.electric) R.string.trip_battery_level else R.string.trip_fuel_level), color = Muted, fontSize = 12.sp)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         levels.forEach { (share, label) ->
             FilterChip(
@@ -75,7 +76,7 @@ private fun TripForm(trip: TripModel, vehicle: Vehicle, here: Fix?, onLocate: ()
 
     val ready = vehicle.consumption != null && vehicle.tankLitres != null
     if (!ready) {
-        Text(stringResource(R.string.trip_needs_figures, vehicle.name), color = Amber, fontSize = 13.sp)
+        Text(stringResource(needsFigures(vehicle), vehicle.name), color = Amber, fontSize = 13.sp)
         OutlinedButton(onClick = onEditVehicle) { Text(stringResource(R.string.edit_vehicle_title)) }
     }
     Problems(state)
@@ -132,7 +133,9 @@ private fun TripResult(
     val share = trip.state.startShare.toDouble()
     val plan = remember(route, stations, vehicle, share) {
         if (tank == null || consumption == null) null
-        else planStops(stationsAlongRoute(stations, vehicle.fuel, route), route.km, tank, consumption, share)
+        else planStops(
+            stationsAlongRoute(stations, vehicle.fuel, route), route.km, tank, consumption, share, cheapestFirst
+        )
     }
     val stops = plan?.stops.orEmpty()
     LaunchedEffect(stops) { trip.name(stops.map { it.at.station }) }
@@ -140,8 +143,39 @@ private fun TripResult(
     val items = remember(shown) {
         shown.map { (stop, station) -> NearbyStation(station, stop.at.price, stop.at.alongKm) }
     }
-    val start = route.points.first()
+    RouteSummary(trip, route, items)
 
+    when {
+        plan == null -> Text(stringResource(needsFigures(vehicle), vehicle.name), color = Amber, fontSize = 13.sp)
+        stations.isEmpty() -> Text(stringResource(R.string.trip_no_prices), color = Amber, fontSize = 13.sp)
+        else -> {
+            if (stops.isEmpty() && plan.gapAfterKm == null) Text(stringResource(R.string.trip_no_stop), fontSize = 15.sp)
+            else if (stops.isNotEmpty()) Text(
+                stringResource(R.string.trip_total, String.format(Locale.FRANCE, "%.2f €", stops.sumOf { it.cost })),
+                fontSize = 13.sp
+            )
+            shown.forEachIndexed { index, (stop, station) ->
+                Text(
+                    stringResource(R.string.trip_stop, index + 1, stop.at.alongKm.roundToInt(),
+                        String.format(Locale.FRANCE, "%.1f", stop.at.offKm), stop.amount.roundToInt()),
+                    color = Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                )
+                StationCard(NearbyStation(station, stop.at.price, stop.at.alongKm), onDirections)
+            }
+            plan.gapAfterKm?.let {
+                Text(stringResource(R.string.trip_gap, vehicle.fuel, it.roundToInt()), color = Amber, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+private fun needsFigures(vehicle: Vehicle) =
+    if (vehicle.electric) R.string.trip_needs_figures_ev else R.string.trip_needs_figures
+
+/** The map, the trip's length and the way back to the form. */
+@Composable
+private fun RouteSummary(trip: TripModel, route: Route, items: List<NearbyStation>) {
+    val start = route.points.first()
     Box(Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(20.dp)).background(Panel)) {
         StationMap(Fix(start.lat, start.lon), items, Modifier.fillMaxSize(), route.points) {}
     }
@@ -153,27 +187,67 @@ private fun TripResult(
         color = Muted, fontSize = 13.sp
     )
     OutlinedButton(onClick = { trip.change() }) { Text(stringResource(R.string.trip_change)) }
+}
 
-    when {
-        plan == null -> Text(stringResource(R.string.trip_needs_figures, vehicle.name), color = Amber, fontSize = 13.sp)
-        stations.isEmpty() -> Text(stringResource(R.string.trip_no_prices), color = Amber, fontSize = 13.sp)
-        else -> {
-            if (stops.isEmpty() && plan.gapAfterKm == null) Text(stringResource(R.string.trip_no_stop), fontSize = 15.sp)
-            else if (stops.isNotEmpty()) Text(
-                stringResource(R.string.trip_total, String.format(Locale.FRANCE, "%.2f €", stops.sumOf { it.cost })),
-                fontSize = 13.sp
+@Composable
+private fun ElectricResult(trip: TripModel, route: Route, vehicle: Vehicle, onDirections: (Station) -> Unit) {
+    LaunchedEffect(route) { trip.loadChargers(route) }
+    val chargers = trip.chargers
+    val battery = vehicle.tankLitres
+    val consumption = vehicle.consumption
+    val share = trip.state.startShare.toDouble()
+    val plan = remember(route, chargers, vehicle, share) {
+        if (chargers == null || battery == null || consumption == null) null
+        else planStops(
+            chargersAlongRoute(chargers, vehicle.plug ?: PLUG_CCS, route), route.km, battery, consumption, share,
+            fastestFirst(vehicle.chargeKw), 0.8
+        )
+    }
+    val stops = plan?.stops.orEmpty()
+    val fallback = stringResource(R.string.charger_fallback)
+    val items = remember(stops) {
+        stops.mapIndexed { index, stop ->
+            val charger = stop.at.charger
+            val place = Station(
+                "ev$index", charger.address, "", "", charger.lat, charger.lon, emptyList(), emptySet(),
+                osmName = charger.name.ifBlank { fallback }
             )
-            shown.forEachIndexed { index, (stop, station) ->
-                Text(
-                    stringResource(R.string.trip_stop, index + 1, stop.at.alongKm.roundToInt(),
-                        String.format(Locale.FRANCE, "%.1f", stop.at.offKm), stop.litres.roundToInt()),
-                    color = Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
-                )
-                StationCard(NearbyStation(station, stop.at.price, stop.at.alongKm), onDirections)
-            }
-            plan.gapAfterKm?.let {
-                Text(stringResource(R.string.trip_gap, vehicle.fuel, it.roundToInt()), color = Amber, fontSize = 13.sp)
+            NearbyStation(place, FuelPrice(ELECTRIC, 0.0, ""), stop.at.alongKm, label = "${charger.kw.roundToInt()} kW")
+        }
+    }
+
+    RouteSummary(trip, route, items)
+
+    if (battery == null || consumption == null) {
+        Text(stringResource(needsFigures(vehicle), vehicle.name), color = Amber, fontSize = 13.sp)
+    } else if (trip.chargersFailed) {
+        Text(stringResource(R.string.charger_network), color = Amber, fontSize = 13.sp)
+        OutlinedButton(onClick = { trip.loadChargers(route) }) { Text(stringResource(R.string.charger_retry)) }
+    } else if (plan == null) {
+        LinearProgressIndicator(Modifier.fillMaxWidth(), color = Accent)
+    } else {
+        if (stops.isEmpty() && plan.gapAfterKm == null) {
+            Text(stringResource(R.string.trip_no_charge), fontSize = 15.sp)
+        }
+        stops.forEachIndexed { index, stop ->
+            val charger = stop.at.charger
+            val station = items[index].station
+            Text(
+                stringResource(R.string.trip_charge_stop, index + 1, stop.at.alongKm.roundToInt(),
+                    String.format(Locale.FRANCE, "%.1f", stop.at.offKm), stop.amount.roundToInt(),
+                    chargeMinutes(stop.amount, charger.kw, vehicle.chargeKw)),
+                color = Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+            )
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel).padding(14.dp)) {
+                Text(station.osmName ?: fallback, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                if (charger.address.isNotBlank()) Text(charger.address, color = Muted, fontSize = 11.sp)
+                Text("${charger.kw.roundToInt()} kW · ${charger.plugs.joinToString()}", color = Muted, fontSize = 12.sp)
+                TextButton(onClick = { onDirections(station) }) { Text(stringResource(R.string.directions), color = Accent) }
             }
         }
+        plan.gapAfterKm?.let {
+            Text(stringResource(R.string.trip_charge_gap, it.roundToInt()), color = Amber, fontSize = 13.sp)
+        }
+        Text(stringResource(R.string.charger_note), color = Muted, fontSize = 10.sp)
     }
 }

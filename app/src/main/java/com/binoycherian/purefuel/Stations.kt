@@ -29,7 +29,9 @@ internal data class Station(
 internal data class NearbyStation(
     val station: Station, val price: FuelPrice, val km: Double,
     /** Euros for the fill plus the fuel burned driving there and back; null without the vehicle's figures. */
-    val cost: Double? = null
+    val cost: Double? = null,
+    /** Shown on the map instead of the price. */
+    val label: String? = null
 )
 
 internal enum class SortBy { PRICE, DISTANCE, COST }
@@ -218,7 +220,7 @@ internal fun mapUri(station: Station): String {
 /** The stations as GeoJSON points for the map. */
 internal fun stationsGeoJson(items: List<NearbyStation>): String {
     val features = items.joinToString(",") {
-        val label = String.format(Locale.FRANCE, "%.3f €", it.price.value)
+        val label = it.label ?: String.format(Locale.FRANCE, "%.3f €", it.price.value)
         """{"type":"Feature","properties":{"id":"${it.station.id.filter(Char::isLetterOrDigit)}","label":"$label"},""" +
             """"geometry":{"type":"Point","coordinates":[${it.station.pinLon},${it.station.pinLat}]}}"""
     }

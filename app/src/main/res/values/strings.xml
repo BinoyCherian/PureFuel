@@ -115,4 +115,19 @@
     <string name="trip_stop">Stop %1$d · km %2$d · %3$s km off route · fill about %4$d L</string>
     <string name="trip_gap">No %1$s station in reach after km %2$d. Fill up before leaving.</string>
     <string name="tank_size">Tank size (litres)</string>
+    <string name="fuel_electric">Electric</string>
+    <string name="consumption_ev">Consumption (kWh/100 km)</string>
+    <string name="battery_size">Battery size (kWh)</string>
+    <string name="plug">Fast plug</string>
+    <string name="charge_power">Max charging power (kW)</string>
+    <string name="electric_home">For electric vehicles, use Plan a trip on the map. Nearby chargers are not listed here yet.</string>
+    <string name="trip_battery_level">Battery now</string>
+    <string name="trip_needs_figures_ev">Add consumption and battery size to %1$s first.</string>
+    <string name="charger_fallback">Charging station</string>
+    <string name="charger_network">Could not load charging stations. Check your connection.</string>
+    <string name="charger_retry">Try again</string>
+    <string name="trip_no_charge">You can get there without charging.</string>
+    <string name="trip_charge_stop">Stop %1$d · km %2$d · %3$s km off route · add %4$d kWh, about %5$d min</string>
+    <string name="trip_charge_gap">No fast charger in reach after km %1$d. Check this part before leaving.</string>
+    <string name="charger_note">Public chargers of 50 kW or more (IRVE open data). Times and range are estimates; check the charger is working.</string>
 </resources>
