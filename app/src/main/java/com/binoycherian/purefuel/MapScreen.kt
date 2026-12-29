@@ -44,6 +44,7 @@ import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.expressions.Expression
@@ -59,7 +60,9 @@ private const val OFFLINE_STYLE =
  * for exploring and tapping markers.
  */
 @Composable
-internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> Unit, mapHeight: Int = 220) {
+internal fun MapPreview(
+    here: Fix?, items: List<NearbyStation>, onExpand: () -> Unit, onPlanTrip: () -> Unit, mapHeight: Int = 220
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
             Modifier.fillMaxWidth().height(mapHeight.dp).clip(RoundedCornerShape(20.dp)).background(Panel)
@@ -86,6 +89,12 @@ internal fun MapPreview(here: Fix?, items: List<NearbyStation>, onExpand: () -> 
                     Text(stringResource(R.string.map_find_hint), color = Muted, fontSize = 12.sp)
                 }
             }
+            FilledTonalButton(
+                onClick = onPlanTrip,
+                modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(containerColor = Night.copy(alpha = 0.85f), contentColor = Accent)
+            ) { Text(stringResource(R.string.trip_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
             FilledTonalButton(
                 onClick = onExpand,
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
@@ -262,7 +271,10 @@ internal fun rememberMapHost(): MapHost {
 }
 
 @Composable
-internal fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifier, onSelect: (String?) -> Unit) {
+internal fun StationMap(
+    here: Fix?, items: List<NearbyStation>, modifier: Modifier, route: List<RoutePoint> = emptyList(),
+    onSelect: (String?) -> Unit
+) {
     // A screen shown on its own, as in tests, gets its own map.
     val host = LocalMapHost.current ?: rememberMapHost()
     val mapView = remember(host) { host.view() }
@@ -287,8 +299,10 @@ internal fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifi
     }
 
     // The size is a key: the same view is larger or smaller on another screen.
-    LaunchedEffect(host.style, items, here, size) {
+    LaunchedEffect(host.style, items, here, size, route) {
         val loaded = host.style?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
+        // Always set: the same map is shared, and other screens have no route.
+        loaded.getSourceAs<GeoJsonSource>("route")?.setGeoJson(routeGeoJson(route))
         loaded.getSourceAs<GeoJsonSource>("stations")?.setGeoJson(stationsGeoJson(items))
         if (here != null) loaded.getSourceAs<GeoJsonSource>("here")
             ?.setGeoJson("""{"type":"Point","coordinates":[${here.lon},${here.lat}]}""")
@@ -296,7 +310,8 @@ internal fun StationMap(here: Fix?, items: List<NearbyStation>, modifier: Modifi
         // New prices must not move a map the user has placed.
         if (camera != null || size == IntSize.Zero) return@LaunchedEffect
         val positions = items.map { LatLng(it.station.pinLat, it.station.pinLon) } +
-            listOfNotNull(here?.let { LatLng(it.lat, it.lon) })
+            listOfNotNull(here?.let { LatLng(it.lat, it.lon) }) +
+            route.map { LatLng(it.lat, it.lon) }
         mapView.post {
             runCatching {
                 if (positions.size == 1) ready.moveCamera(CameraUpdateFactory.newLatLngZoom(positions[0], 13.0))
@@ -327,6 +342,12 @@ private fun addLayers(style: Style, labels: Boolean) {
             PropertyFactory.circleStrokeColor(ring.toArgb())
         ))
     }
+    // Added first, so that the markers are drawn over it.
+    style.addSource(GeoJsonSource("route"))
+    style.addLayer(LineLayer("route", "route").withProperties(
+        PropertyFactory.lineColor(Color(0xFF3A8DFF).toArgb()),
+        PropertyFactory.lineWidth(4f)
+    ))
     dot("stations", Accent, Night, 7f)
     dot("here", Color.White, Color(0xFF3A8DFF), 7f)
     if (labels) style.addLayer(SymbolLayer("prices", "stations").withProperties(
@@ -340,8 +361,12 @@ private fun addLayers(style: Style, labels: Boolean) {
     ))
 }
 
+private fun routeGeoJson(route: List<RoutePoint>): String =
+    if (route.size < 2) """{"type":"FeatureCollection","features":[]}"""
+    else """{"type":"LineString","coordinates":[${route.joinToString(",") { "[${it.lon},${it.lat}]" }}]}"""
+
 @Composable
-private fun Attribution() {
+internal fun Attribution() {
     val context = LocalContext.current
     Text(
         "OpenFreeMap © OpenMapTiles · Data from OpenStreetMap",

@@ -87,7 +87,7 @@ internal fun HomeScreen(
     onSelect: (Int) -> Unit, onAddVehicle: () -> Unit, onEditVehicle: () -> Unit, onRemoveVehicle: () -> Unit,
     onSort: (SortBy) -> Unit, onRadius: (Int) -> Unit, onRefresh: () -> Unit, onFixProblem: () -> Unit,
     onShowMap: () -> Unit, onOpenMap: (Station) -> Unit, onOpenAbout: () -> Unit,
-    listState: LazyListState = rememberLazyListState()
+    listState: LazyListState = rememberLazyListState(), onPlanTrip: () -> Unit = {}
 ) {
     val vehicle = vehicles.getOrNull(selected) ?: vehicles.first()
     @Composable
@@ -284,10 +284,10 @@ internal fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Header(); Garage(); SearchAction()
-                        if (!mapAboveList) MapPreview(here, nearby, onShowMap, mapHeight = 150)
+                        if (!mapAboveList) MapPreview(here, nearby, onShowMap, onPlanTrip, mapHeight = 150)
                     }
                     Column(Modifier.weight(1.15f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (mapAboveList) MapPreview(here, nearby, onShowMap, mapHeight = 190)
+                        if (mapAboveList) MapPreview(here, nearby, onShowMap, onPlanTrip, mapHeight = 190)
                         LazyColumn(
                             Modifier.weight(1f).fillMaxWidth().testTag("results"),
                             state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -304,7 +304,7 @@ internal fun HomeScreen(
                     Garage()
                     SearchAction()
                     // The map stays pinned while the station list below it scrolls.
-                    MapPreview(here, nearby, onShowMap, mapHeight = portraitMapHeight)
+                    MapPreview(here, nearby, onShowMap, onPlanTrip, mapHeight = portraitMapHeight)
                     LazyColumn(
                         Modifier.weight(1f).fillMaxWidth().testTag("results"),
                         state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -473,11 +473,14 @@ internal fun VehicleDialog(initial: Vehicle?, onDismiss: () -> Unit, onSave: (Ve
     var fuel by rememberSaveable { mutableStateOf(initial?.fuel ?: fuelTypes.first()) }
     var consumption by rememberSaveable { mutableStateOf(figure(initial?.consumption)) }
     var fill by rememberSaveable { mutableStateOf(figure(initial?.fillLitres)) }
+    var tank by rememberSaveable { mutableStateOf(figure(initial?.tankLitres)) }
     val litresPer100 = parseFigure(consumption, 1.0..80.0)
     val litres = parseFigure(fill, 1.0..1500.0)
     // Both are optional, but what is typed must make sense.
     val badConsumption = consumption.isNotBlank() && litresPer100 == null
     val badFill = fill.isNotBlank() && litres == null
+    val tankLitres = parseFigure(tank, 2.0..1500.0)
+    val badTank = tank.isNotBlank() && tankLitres == null
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Panel,
@@ -490,12 +493,13 @@ internal fun VehicleDialog(initial: Vehicle?, onDismiss: () -> Unit, onSave: (Ve
                 Choice(stringResource(R.string.fuel), fuel, fuelTypes) { fuel = it }
                 FigureField(stringResource(R.string.consumption), consumption, badConsumption) { consumption = it }
                 FigureField(stringResource(R.string.usual_fill), fill, badFill) { fill = it }
+                FigureField(stringResource(R.string.tank_size), tank, badTank) { tank = it }
             }
         },
         confirmButton = {
             TextButton(
-                enabled = name.isNotBlank() && !badConsumption && !badFill,
-                onClick = { onSave(Vehicle(name.trim(), type, fuel, litresPer100, litres)) }
+                enabled = name.isNotBlank() && !badConsumption && !badFill && !badTank,
+                onClick = { onSave(Vehicle(name.trim(), type, fuel, litresPer100, litres, tankLitres)) }
             ) {
                 Text(stringResource(if (initial == null) R.string.add else R.string.save))
             }

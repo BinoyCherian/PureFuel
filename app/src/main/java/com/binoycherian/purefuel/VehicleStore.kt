@@ -9,7 +9,8 @@ internal data class Vehicle(
     /** Litres per 100 km. */
     val consumption: Double? = null,
     /** Litres usually bought at each stop. */
-    val fillLitres: Double? = null
+    val fillLitres: Double? = null,
+    val tankLitres: Double? = null
 )
 
 internal data class Garage(
@@ -40,7 +41,7 @@ internal class VehicleStore(private val preferences: SharedPreferences, private 
             val o = array.getJSONObject(i)
             Vehicle(
                 o.getString("name"), o.getString("type"), o.getString("fuel"),
-                o.number("consumption"), o.number("fillLitres")
+                o.number("consumption"), o.number("fillLitres"), o.number("tankLitres")
             )
         }
         require(vehicles.isNotEmpty())
@@ -52,7 +53,7 @@ internal class VehicleStore(private val preferences: SharedPreferences, private 
         garage.vehicles.forEach {
             // put() leaves the key out when the value is null.
             array.put(JSONObject().put("name", it.name).put("type", it.type).put("fuel", it.fuel)
-                .put("consumption", it.consumption).put("fillLitres", it.fillLitres))
+                .put("consumption", it.consumption).put("fillLitres", it.fillLitres).put("tankLitres", it.tankLitres))
         }
         preferences.edit().putString("vehicles", array.toString()).putInt("selected", garage.selected).apply()
     }
