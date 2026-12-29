@@ -13,12 +13,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -127,12 +129,21 @@ private fun TripForm(
     Text(stringResource(if (vehicle.electric) R.string.trip_privacy_ev else R.string.trip_privacy), color = Muted, fontSize = 10.sp)
 }
 
+private const val SUGGEST_DELAY_MS = 350L
+
 @Composable
 private fun PlaceField(trip: TripModel, end: TripEnd, text: String, label: String) {
     val state = trip.state
+    var focused by remember { mutableStateOf(false) }
+    // Waits for a pause in typing; a new letter cancels the wait.
+    LaunchedEffect(text, focused) {
+        if (!focused) return@LaunchedEffect
+        delay(SUGGEST_DELAY_MS)
+        trip.suggest(end)
+    }
     OutlinedTextField(
         value = text, onValueChange = { trip.type(end, it) }, label = { Text(label) }, singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { trip.find(end) }),
         trailingIcon = {

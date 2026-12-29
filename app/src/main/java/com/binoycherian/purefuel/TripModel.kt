@@ -133,6 +133,24 @@ internal class TripModel(
         }
     }
 
+    /** Proposes places while the user types. Failures stay silent: the search button reports them. */
+    fun suggest(end: TripEnd) {
+        val text = if (end == TripEnd.FROM) state.from else state.to
+        val chosen = if (end == TripEnd.FROM) state.fromPlace else state.toPlace
+        val query = text.trim()
+        if (query.length < 3 || chosen != null || state.busy) return
+        val current = ++request
+        background.execute {
+            val places = runCatching { search(query) }.getOrNull() ?: return@execute
+            main.execute {
+                if (current != request) return@execute
+                state = state.copy(
+                    choosing = if (places.isEmpty()) null else end, choices = places, problem = TripProblem.NONE
+                )
+            }
+        }
+    }
+
     fun choose(place: GeoPlace) {
         val end = state.choosing ?: return
         val chosen = if (end == TripEnd.FROM) state.copy(from = place.label, fromPlace = place)
