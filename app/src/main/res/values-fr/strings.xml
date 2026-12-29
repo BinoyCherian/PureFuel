@@ -115,4 +115,19 @@
     <string name="trip_stop">Arrêt %1$d · km %2$d · à %3$s km de la route · environ %4$d L</string>
     <string name="trip_gap">Aucune station %1$s accessible après le km %2$d. Faites le plein avant de partir.</string>
     <string name="tank_size">Taille du réservoir (litres)</string>
+    <string name="fuel_electric">Électrique</string>
+    <string name="consumption_ev">Consommation (kWh/100 km)</string>
+    <string name="battery_size">Capacité de la batterie (kWh)</string>
+    <string name="plug">Prise rapide</string>
+    <string name="charge_power">Puissance de charge max. (kW)</string>
+    <string name="electric_home">Pour un véhicule électrique, utilisez Préparer un trajet sur la carte. Les bornes proches ne sont pas encore listées ici.</string>
+    <string name="trip_battery_level">Batterie actuelle</string>
+    <string name="trip_needs_figures_ev">Ajoutez la consommation et la capacité de la batterie à %1$s.</string>
+    <string name="charger_fallback">Borne de recharge</string>
+    <string name="charger_network">Impossible de charger les bornes. Vérifiez votre connexion.</string>
+    <string name="charger_retry">Réessayer</string>
+    <string name="trip_no_charge">Vous pouvez arriver sans recharger.</string>
+    <string name="trip_charge_stop">Arrêt %1$d · km %2$d · à %3$s km de la route · %4$d kWh à ajouter, environ %5$d min</string>
+    <string name="trip_charge_gap">Aucune borne rapide accessible après le km %1$d. Vérifiez cette partie avant de partir.</string>
+    <string name="charger_note">Bornes publiques de 50 kW ou plus (données ouvertes IRVE). Durées et autonomie estimées ; vérifiez que la borne fonctionne.</string>
 </resources>

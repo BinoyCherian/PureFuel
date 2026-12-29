@@ -10,8 +10,14 @@ internal data class Vehicle(
     val consumption: Double? = null,
     /** Litres usually bought at each stop. */
     val fillLitres: Double? = null,
-    val tankLitres: Double? = null
-)
+    /** Litres, or the battery's kWh for an electric vehicle. */
+    val tankLitres: Double? = null,
+    val plug: String? = null,
+    /** The most the car accepts from a fast charger. */
+    val chargeKw: Double? = null
+) {
+    val electric: Boolean get() = fuel == ELECTRIC
+}
 
 internal data class Garage(
     val vehicles: List<Vehicle> = listOf(Vehicle("My car", "Car", "Gazole")),
@@ -41,7 +47,8 @@ internal class VehicleStore(private val preferences: SharedPreferences, private 
             val o = array.getJSONObject(i)
             Vehicle(
                 o.getString("name"), o.getString("type"), o.getString("fuel"),
-                o.number("consumption"), o.number("fillLitres"), o.number("tankLitres")
+                o.number("consumption"), o.number("fillLitres"), o.number("tankLitres"),
+                o.optString("plug").takeIf { it.isNotEmpty() }, o.number("chargeKw")
             )
         }
         require(vehicles.isNotEmpty())
@@ -53,7 +60,8 @@ internal class VehicleStore(private val preferences: SharedPreferences, private 
         garage.vehicles.forEach {
             // put() leaves the key out when the value is null.
             array.put(JSONObject().put("name", it.name).put("type", it.type).put("fuel", it.fuel)
-                .put("consumption", it.consumption).put("fillLitres", it.fillLitres).put("tankLitres", it.tankLitres))
+                .put("consumption", it.consumption).put("fillLitres", it.fillLitres).put("tankLitres", it.tankLitres)
+                .put("plug", it.plug).put("chargeKw", it.chargeKw))
         }
         preferences.edit().putString("vehicles", array.toString()).putInt("selected", garage.selected).apply()
     }

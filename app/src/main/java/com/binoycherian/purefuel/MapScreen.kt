@@ -136,7 +136,7 @@ internal fun MapScreen(
                     modifier.background(Panel, RoundedCornerShape(24.dp)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(pluralStringResource(R.plurals.station_count, items.size, items.size, fuel), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(pluralStringResource(R.plurals.station_count, items.size, items.size, fuelName(fuel)), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     if (selected == null) Text(stringResource(R.string.tap_marker), fontSize = 15.sp)
                     else {
                         StationCard(selected, onDirections)

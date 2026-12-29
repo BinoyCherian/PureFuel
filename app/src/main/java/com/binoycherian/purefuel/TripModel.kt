@@ -30,7 +30,8 @@ internal class TripModel(
     private val main: Executor,
     private val search: (String) -> List<GeoPlace> = ::searchPlaces,
     private val routing: (RoutePoint, RoutePoint) -> Route = ::fetchRoute,
-    private val naming: (List<Station>) -> List<Station> = StationIdentity::nameEach
+    private val naming: (List<Station>) -> List<Station> = StationIdentity::nameEach,
+    private val charging: (Route) -> List<Charger> = ::fetchChargers
 ) {
     var state by mutableStateOf(TripState())
         private set
@@ -40,6 +41,28 @@ internal class TripModel(
         private set
     private var asked = emptySet<String>()
     private var request = 0
+
+    /** Chargers around [chargersFor]; null while loading or after a failure. */
+    var chargers by mutableStateOf<List<Charger>?>(null)
+        private set
+    var chargersFailed by mutableStateOf(false)
+        private set
+    private var chargersFor: Route? = null
+
+    fun loadChargers(route: Route) {
+        if (chargersFor === route && !chargersFailed) return
+        chargersFor = route
+        chargers = null
+        chargersFailed = false
+        background.execute {
+            val result = runCatching { charging(route) }
+            main.execute {
+                if (chargersFor !== route) return@execute
+                chargers = result.getOrNull()
+                chargersFailed = result.isFailure
+            }
+        }
+    }
 
     fun type(end: TripEnd, text: String) {
         request++

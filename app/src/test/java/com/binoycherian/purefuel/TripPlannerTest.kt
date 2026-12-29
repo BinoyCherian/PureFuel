@@ -28,7 +28,7 @@ class TripPlannerTest {
 
     @Test
     fun noStopWhenTheTankIsEnough() {
-        val plan = planStops(listOf(along("a", 50.0, 1.5)), 200.0, 50.0, 6.0, 0.5)
+        val plan = planStops(listOf(along("a", 50.0, 1.5)), 200.0, 50.0, 6.0, 0.5, cheapestFirst)
 
         assertTrue(plan.stops.isEmpty())
         assertNull(plan.gapAfterKm)
@@ -39,26 +39,54 @@ class TripPlannerTest {
         // 25 L in a 50 L tank at 10 L/100 km: 200 km before the 5 L reserve.
         val plan = planStops(
             listOf(along("early", 20.0, 1.0), along("cheap", 150.0, 1.6), along("dear", 190.0, 1.9)),
-            400.0, 50.0, 10.0, 0.5
+            400.0, 50.0, 10.0, 0.5, cheapestFirst
         )
 
         assertEquals(listOf("cheap"), plan.stops.map { it.at.station.id })
-        assertEquals(40.0, plan.stops[0].litres, 0.001)
+        assertEquals(40.0, plan.stops[0].amount, 0.001)
         assertNull(plan.gapAfterKm)
     }
 
     @Test
     fun aStretchWithoutStationsIsReported() {
-        val plan = planStops(listOf(along("a", 150.0, 1.5)), 900.0, 50.0, 10.0, 0.5)
+        val plan = planStops(listOf(along("a", 150.0, 1.5)), 900.0, 50.0, 10.0, 0.5, cheapestFirst)
 
         assertEquals(150.0, plan.gapAfterKm!!, 0.001)
     }
 
     @Test
     fun nearlyEmptyUsesTheReserveToReachTheFirstStation() {
-        val plan = planStops(listOf(along("near", 10.0, 1.9), along("later", 40.0, 1.0)), 300.0, 50.0, 10.0, 0.05)
+        val plan = planStops(listOf(along("near", 10.0, 1.9), along("later", 40.0, 1.0)), 300.0, 50.0, 10.0, 0.05, cheapestFirst)
 
         assertEquals("near", plan.stops.first().at.station.id)
         assertNull(plan.gapAfterKm)
+    }
+
+    private fun charger(name: String, km: Double, kw: Double) =
+        AlongCharger(Charger(name, "", 45.0, 2.0, kw, setOf(PLUG_CCS)), km, 0.0)
+
+    @Test
+    fun electricStopsPreferPowerAndChargeToEightyPercent() {
+        // 30 kWh in a 60 kWh battery at 20 kWh/100 km: 120 km before the 6 kWh reserve.
+        val plan = planStops(
+            listOf(charger("fast", 80.0, 150.0), charger("slow", 110.0, 50.0)),
+            250.0, 60.0, 20.0, 0.5, fastestFirst(null), 0.8
+        )
+
+        assertEquals(listOf("fast"), plan.stops.map { it.at.charger.name })
+        assertEquals(34.0, plan.stops[0].amount, 0.001)
+    }
+
+    @Test
+    fun chargersDeclaredTwiceAreMerged() {
+        val merged = mergeChargers(
+            listOf(
+                Charger("A", "", 45.0, 2.0, 50.0, setOf(PLUG_CCS)),
+                Charger("A bis", "", 45.0002, 2.0, 150.0, setOf(PLUG_CHADEMO))
+            )
+        )
+
+        assertEquals(150.0, merged.single().kw, 0.0)
+        assertEquals(setOf(PLUG_CCS, PLUG_CHADEMO), merged.single().plugs)
     }
 }
