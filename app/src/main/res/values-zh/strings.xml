@@ -138,4 +138,15 @@
     <string name="trip_detour">实际绕行：+%1$s 公里</string>
     <string name="trip_detour_checking">正在核对绕行距离…</string>
     <string name="trip_detour_unknown">绕行距离未核实。依赖此停靠点前请查看地图。</string>
+    <string name="place_home">家</string>
+    <string name="place_work">公司</string>
+    <string name="place_recent">最近使用</string>
+    <string name="place_set_home">家庭地址</string>
+    <string name="place_set_work">公司地址</string>
+    <string name="place_clear_recent">清除最近地点</string>
+    <string name="preset_title">从典型车型开始</string>
+    <string name="preset_small">小型车</string>
+    <string name="preset_family">家用车</string>
+    <string name="preset_suv">SUV</string>
+    <string name="preset_hint">典型数值：请按您的车辆调整。</string>
 </resources>

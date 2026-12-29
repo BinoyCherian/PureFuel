@@ -140,4 +140,15 @@
     <string name="trip_detour">சாலை வழி கூடுதல் தூரம்: +%1$s கி.மீ.</string>
     <string name="trip_detour_checking">கூடுதல் தூரம் சரிபார்க்கப்படுகிறது…</string>
     <string name="trip_detour_unknown">கூடுதல் தூரம் சரிபார்க்கப்படவில்லை. இந்த நிறுத்தத்தை நம்பும் முன் வரைபடத்தைப் பார்க்கவும்.</string>
+    <string name="place_home">வீடு</string>
+    <string name="place_work">அலுவலகம்</string>
+    <string name="place_recent">சமீபத்தியவை</string>
+    <string name="place_set_home">வீட்டு முகவரி</string>
+    <string name="place_set_work">அலுவலக முகவரி</string>
+    <string name="place_clear_recent">சமீபத்திய இடங்களை அழி</string>
+    <string name="preset_title">வழக்கமான வாகனத்திலிருந்து தொடங்கு</string>
+    <string name="preset_small">சிறிய கார்</string>
+    <string name="preset_family">குடும்பக் கார்</string>
+    <string name="preset_suv">SUV</string>
+    <string name="preset_hint">வழக்கமான மதிப்புகள்: உங்கள் வாகனத்திற்கு ஏற்ப மாற்றவும்.</string>
 </resources>

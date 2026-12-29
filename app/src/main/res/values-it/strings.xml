@@ -140,4 +140,15 @@
     <string name="trip_detour">Deviazione su strada: +%1$s km</string>
     <string name="trip_detour_checking">Controllo della deviazione…</string>
     <string name="trip_detour_unknown">Deviazione non verificata. Guarda la mappa prima di contare su questa sosta.</string>
+    <string name="place_home">Casa</string>
+    <string name="place_work">Lavoro</string>
+    <string name="place_recent">Recenti</string>
+    <string name="place_set_home">Indirizzo di casa</string>
+    <string name="place_set_work">Indirizzo del lavoro</string>
+    <string name="place_clear_recent">Cancella luoghi recenti</string>
+    <string name="preset_title">Parti da un veicolo tipico</string>
+    <string name="preset_small">Utilitaria</string>
+    <string name="preset_family">Familiare</string>
+    <string name="preset_suv">SUV</string>
+    <string name="preset_hint">Valori tipici: adattali al tuo veicolo.</string>
 </resources>

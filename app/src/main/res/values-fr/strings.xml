@@ -140,4 +140,15 @@
     <string name="trip_detour">Détour par la route : +%1$s km</string>
     <string name="trip_detour_checking">Vérification du détour…</string>
     <string name="trip_detour_unknown">Détour non vérifié. Regardez la carte avant de compter sur cet arrêt.</string>
+    <string name="place_home">Domicile</string>
+    <string name="place_work">Travail</string>
+    <string name="place_recent">Récents</string>
+    <string name="place_set_home">Adresse du domicile</string>
+    <string name="place_set_work">Adresse du travail</string>
+    <string name="place_clear_recent">Effacer les lieux récents</string>
+    <string name="preset_title">Partir d’un véhicule type</string>
+    <string name="preset_small">Citadine</string>
+    <string name="preset_family">Familiale</string>
+    <string name="preset_suv">SUV</string>
+    <string name="preset_hint">Valeurs types : ajustez-les à votre véhicule.</string>
 </resources>

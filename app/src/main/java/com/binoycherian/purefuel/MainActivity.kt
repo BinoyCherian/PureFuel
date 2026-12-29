@@ -49,7 +49,8 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
     private val preferences = application.getSharedPreferences("purefuel", Context.MODE_PRIVATE)
     private var identityLookupInFlight = false
     private val tripWorker = Executors.newSingleThreadExecutor()
-    val trip = TripModel(tripWorker, { handler.post(it) })
+    private val placeStore = PlaceStore(preferences)
+    val trip = TripModel(tripWorker, { handler.post(it) }, saved = placeStore.load(), keep = placeStore::save)
 
     var search by mutableStateOf(SearchState())
         private set

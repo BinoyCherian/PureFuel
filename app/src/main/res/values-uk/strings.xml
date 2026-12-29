@@ -144,4 +144,15 @@
     <string name="trip_detour">Об’їзд дорогою: +%1$s км</string>
     <string name="trip_detour_checking">Перевірка об’їзду…</string>
     <string name="trip_detour_unknown">Об’їзд не перевірено. Гляньте на карту, перш ніж розраховувати на цю зупинку.</string>
+    <string name="place_home">Дім</string>
+    <string name="place_work">Робота</string>
+    <string name="place_recent">Нещодавні</string>
+    <string name="place_set_home">Домашня адреса</string>
+    <string name="place_set_work">Робоча адреса</string>
+    <string name="place_clear_recent">Очистити нещодавні місця</string>
+    <string name="preset_title">Почати з типового авто</string>
+    <string name="preset_small">Мале авто</string>
+    <string name="preset_family">Сімейне авто</string>
+    <string name="preset_suv">Кросовер</string>
+    <string name="preset_hint">Типові значення: уточніть для свого авто.</string>
 </resources>

@@ -6,6 +6,8 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -42,11 +44,18 @@ class MainActivityUiTest {
         checkNotNull(activity)
     }
 
+    /** In the open vehicle dialog, where Gazole starts selected. */
+    private fun pickFuel(fuel: String) {
+        compose.onNodeWithText("Gazole").performScrollTo().assertIsSelected()
+        compose.onNodeWithText(fuel).performScrollTo().performClick()
+        compose.onNodeWithText(fuel).assertIsSelected()
+        compose.onNodeWithText("Gazole").assertIsNotSelected()
+    }
+
     private fun addE85Vehicle() {
         compose.onNodeWithText("+ Vehicle").performClick()
         compose.onNodeWithText("Name (e.g. Family car)").performTextInput("Work van")
-        compose.onNodeWithText("Fuel: Gazole").performScrollTo().performClick()
-        compose.onNodeWithText("E85").performClick()
+        pickFuel("E85")
         compose.onNodeWithText("Add").performClick()
     }
 
@@ -130,8 +139,7 @@ class MainActivityUiTest {
     @Test
     fun editingAVehicleChangesItsFuel() {
         compose.onNodeWithText("Edit").performClick()
-        compose.onNodeWithText("Fuel: Gazole").performScrollTo().performClick()
-        compose.onNodeWithText("SP98").performClick()
+        pickFuel("SP98")
         compose.onNodeWithText("Save").performClick()
         compose.onNodeWithText("Car · SP98").assertIsDisplayed()
     }

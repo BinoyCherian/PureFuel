@@ -140,4 +140,15 @@
     <string name="trip_detour">सड़क से अतिरिक्त दूरी: +%1$s किमी</string>
     <string name="trip_detour_checking">अतिरिक्त दूरी जाँची जा रही है…</string>
     <string name="trip_detour_unknown">अतिरिक्त दूरी जाँची नहीं गई। इस पड़ाव पर भरोसा करने से पहले नक्शा देखें।</string>
+    <string name="place_home">घर</string>
+    <string name="place_work">दफ़्तर</string>
+    <string name="place_recent">हाल के</string>
+    <string name="place_set_home">घर का पता</string>
+    <string name="place_set_work">दफ़्तर का पता</string>
+    <string name="place_clear_recent">हाल की जगहें मिटाएँ</string>
+    <string name="preset_title">किसी आम वाहन से शुरू करें</string>
+    <string name="preset_small">छोटी कार</string>
+    <string name="preset_family">पारिवारिक कार</string>
+    <string name="preset_suv">SUV</string>
+    <string name="preset_hint">आम आँकड़े हैं: अपने वाहन के अनुसार बदलें।</string>
 </resources>

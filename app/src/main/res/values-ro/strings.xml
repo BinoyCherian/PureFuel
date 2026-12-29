@@ -142,4 +142,15 @@
     <string name="trip_detour">Ocol pe șosea: +%1$s km</string>
     <string name="trip_detour_checking">Se verifică ocolul…</string>
     <string name="trip_detour_unknown">Ocol neverificat. Uită-te pe hartă înainte să te bazezi pe această oprire.</string>
+    <string name="place_home">Acasă</string>
+    <string name="place_work">Serviciu</string>
+    <string name="place_recent">Recente</string>
+    <string name="place_set_home">Adresa de acasă</string>
+    <string name="place_set_work">Adresa de la serviciu</string>
+    <string name="place_clear_recent">Șterge locurile recente</string>
+    <string name="preset_title">Pornește de la un vehicul tipic</string>
+    <string name="preset_small">Mașină mică</string>
+    <string name="preset_family">Mașină de familie</string>
+    <string name="preset_suv">SUV</string>
+    <string name="preset_hint">Valori tipice: ajustează-le pentru vehiculul tău.</string>
 </resources>

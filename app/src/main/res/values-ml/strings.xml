@@ -140,4 +140,15 @@
     <string name="trip_detour">റോഡ് വഴി അധിക ദൂരം: +%1$s കി.മീ.</string>
     <string name="trip_detour_checking">അധിക ദൂരം പരിശോധിക്കുന്നു…</string>
     <string name="trip_detour_unknown">അധിക ദൂരം പരിശോധിച്ചിട്ടില്ല. ഈ സ്റ്റോപ്പിനെ ആശ്രയിക്കും മുമ്പ് മാപ്പ് നോക്കുക.</string>
+    <string name="place_home">വീട്</string>
+    <string name="place_work">ജോലിസ്ഥലം</string>
+    <string name="place_recent">സമീപകാലം</string>
+    <string name="place_set_home">വീട്ടുവിലാസം</string>
+    <string name="place_set_work">ജോലിസ്ഥലത്തെ വിലാസം</string>
+    <string name="place_clear_recent">സമീപകാല സ്ഥലങ്ങൾ മായ്ക്കുക</string>
+    <string name="preset_title">സാധാരണ വാഹനത്തിൽ നിന്ന് തുടങ്ങുക</string>
+    <string name="preset_small">ചെറിയ കാർ</string>
+    <string name="preset_family">കുടുംബ കാർ</string>
+    <string name="preset_suv">SUV</string>
+    <string name="preset_hint">സാധാരണ കണക്കുകളാണ്: നിങ്ങളുടെ വാഹനത്തിന് അനുസരിച്ച് മാറ്റുക.</string>
 </resources>
