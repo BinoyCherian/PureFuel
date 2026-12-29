@@ -294,10 +294,10 @@ internal fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Header(); Garage(); SearchAction()
-                        if (!mapAboveList) MapPreview(here, nearby, onShowMap, onPlanTrip, mapHeight = 150)
+                        if (!mapAboveList) MapPreview(here, nearby, onShowMap, onPlanTrip, mapHeight = 150, electric = vehicle.electric)
                     }
                     Column(Modifier.weight(1.15f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (mapAboveList) MapPreview(here, nearby, onShowMap, onPlanTrip, mapHeight = 190)
+                        if (mapAboveList) MapPreview(here, nearby, onShowMap, onPlanTrip, mapHeight = 190, electric = vehicle.electric)
                         LazyColumn(
                             Modifier.weight(1f).fillMaxWidth().testTag("results"),
                             state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -314,7 +314,7 @@ internal fun HomeScreen(
                     Garage()
                     SearchAction()
                     // The map stays pinned while the station list below it scrolls.
-                    MapPreview(here, nearby, onShowMap, onPlanTrip, mapHeight = portraitMapHeight)
+                    MapPreview(here, nearby, onShowMap, onPlanTrip, mapHeight = portraitMapHeight, electric = vehicle.electric)
                     LazyColumn(
                         Modifier.weight(1f).fillMaxWidth().testTag("results"),
                         state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)

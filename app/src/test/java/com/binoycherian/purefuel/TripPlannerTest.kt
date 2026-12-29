@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDateTime
 
 class TripPlannerTest {
     private fun station(id: String, lat: Double, lon: Double, price: Double) =
@@ -88,5 +89,20 @@ class TripPlannerTest {
 
         assertEquals(150.0, merged.single().kw, 0.0)
         assertEquals(setOf(PLUG_CCS, PLUG_CHADEMO), merged.single().plugs)
+    }
+
+    @Test
+    fun anOldPriceIsUsedOnlyWhenNothingElseIsInReach() {
+        val now = LocalDateTime.of(2026, 12, 29, 9, 0)
+        fun dated(id: String, km: Double, price: Double, updated: String) =
+            AlongStation(station(id, 45.0, 2.0, price), FuelPrice("Gazole", price, updated), km, 0.0)
+        val old = dated("old", 150.0, 1.4, "2026-11-01 08:00:00")
+        val recent = dated("recent", 160.0, 1.8, "2026-12-28 08:00:00")
+
+        val both = planFuelStops(listOf(old, recent), 400.0, 50.0, 10.0, 0.5, now)
+        val onlyOld = planFuelStops(listOf(old), 400.0, 50.0, 10.0, 0.5, now)
+
+        assertEquals(listOf("recent"), both.stops.map { it.at.station.id })
+        assertEquals(listOf("old"), onlyOld.stops.map { it.at.station.id })
     }
 }

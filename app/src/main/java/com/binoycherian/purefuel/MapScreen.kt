@@ -61,7 +61,8 @@ private const val OFFLINE_STYLE =
  */
 @Composable
 internal fun MapPreview(
-    here: Fix?, items: List<NearbyStation>, onExpand: () -> Unit, onPlanTrip: () -> Unit, mapHeight: Int = 220
+    here: Fix?, items: List<NearbyStation>, onExpand: () -> Unit, onPlanTrip: () -> Unit, mapHeight: Int = 220,
+    electric: Boolean = false
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
@@ -71,7 +72,7 @@ internal fun MapPreview(
                 StationMap(here, items, Modifier.fillMaxSize()) { onExpand() }
                 if (items.isEmpty()) {
                     Text(
-                        stringResource(R.string.map_no_matches),
+                        stringResource(if (electric) R.string.map_electric else R.string.map_no_matches),
                         modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp)
                             .background(Panel.copy(alpha = 0.94f), RoundedCornerShape(12.dp)).padding(10.dp),
                         color = Muted, fontSize = 12.sp
@@ -136,8 +137,10 @@ internal fun MapScreen(
                     modifier.background(Panel, RoundedCornerShape(24.dp)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(pluralStringResource(R.plurals.station_count, items.size, items.size, fuelName(fuel)), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    if (selected == null) Text(stringResource(R.string.tap_marker), fontSize = 15.sp)
+                    val electric = fuel == ELECTRIC
+                    if (!electric) Text(pluralStringResource(R.plurals.station_count, items.size, items.size, fuelName(fuel)), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    if (electric) Text(stringResource(R.string.map_electric), fontSize = 15.sp)
+                    else if (selected == null) Text(stringResource(R.string.tap_marker), fontSize = 15.sp)
                     else {
                         StationCard(selected, onDirections)
                     }

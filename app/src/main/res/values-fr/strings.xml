@@ -130,4 +130,7 @@
     <string name="trip_charge_stop">Arrêt %1$d · km %2$d · à %3$s km de la route · %4$d kWh à ajouter, environ %5$d min</string>
     <string name="trip_charge_gap">Aucune borne rapide accessible après le km %1$d. Vérifiez cette partie avant de partir.</string>
     <string name="charger_note">Bornes publiques de 50 kW ou plus (données ouvertes IRVE). Durées et autonomie estimées ; vérifiez que la borne fonctionne.</string>
+    <string name="trip_no_fix">Position introuvable. Réessayez ou saisissez une adresse de départ.</string>
+    <string name="trip_privacy_ev">Votre recherche, le départ et l’arrivée sont envoyés à l’IGN, le service public de cartographie. La zone le long du trajet est envoyée à l’ODRÉ pour trouver les bornes.</string>
+    <string name="map_electric">Les bornes sont affichées dans Préparer un trajet</string>
 </resources>

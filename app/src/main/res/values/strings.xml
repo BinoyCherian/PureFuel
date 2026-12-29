@@ -130,4 +130,7 @@
     <string name="trip_charge_stop">Stop %1$d · km %2$d · %3$s km off route · add %4$d kWh, about %5$d min</string>
     <string name="trip_charge_gap">No fast charger in reach after km %1$d. Check this part before leaving.</string>
     <string name="charger_note">Public chargers of 50 kW or more (IRVE open data). Times and range are estimates; check the charger is working.</string>
+    <string name="trip_no_fix">Could not get your position. Try again, or type a start address.</string>
+    <string name="trip_privacy_ev">Your search, start and destination are sent to IGN, the French public map service. The area along the route is sent to ODRÉ to find chargers.</string>
+    <string name="map_electric">Chargers are shown in Plan a trip</string>
 </resources>
