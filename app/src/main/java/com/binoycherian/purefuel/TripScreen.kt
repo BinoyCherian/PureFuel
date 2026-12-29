@@ -1,26 +1,22 @@
 package com.binoycherian.purefuel
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -39,6 +35,11 @@ internal fun TripScreen(
                 .verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            val searching = state.searching
+            if (searching != null) {
+                PlaceSearch(trip, searching, here, onLocate)
+                return@Column
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.offset(x = (-12).dp)) {
                     Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
@@ -129,38 +130,21 @@ private fun TripForm(
     Text(stringResource(if (vehicle.electric) R.string.trip_privacy_ev else R.string.trip_privacy), color = Muted, fontSize = 10.sp)
 }
 
-private const val SUGGEST_DELAY_MS = 350L
-
+/** Looks like a field; tapping it opens the search screen. */
 @Composable
 private fun PlaceField(trip: TripModel, end: TripEnd, text: String, label: String) {
-    val state = trip.state
-    var focused by remember { mutableStateOf(false) }
-    // Waits for a pause in typing; a new letter cancels the wait.
-    LaunchedEffect(text, focused) {
-        if (!focused) return@LaunchedEffect
-        delay(SUGGEST_DELAY_MS)
-        trip.suggest(end)
-    }
-    OutlinedTextField(
-        value = text, onValueChange = { trip.type(end, it) }, label = { Text(label) }, singleLine = true,
-        modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { trip.find(end) }),
-        trailingIcon = {
-            TextButton(onClick = { trip.find(end) }, enabled = text.trim().length >= 3 && !state.busy) {
-                Text(stringResource(R.string.trip_search))
-            }
-        }
-    )
-    if (state.choosing == end) state.choices.forEach { place ->
-        TextButton(onClick = { trip.choose(place) }, modifier = Modifier.fillMaxWidth()) {
-            Text(place.label, modifier = Modifier.fillMaxWidth())
-        }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable { trip.open(end) }
+            .padding(horizontal = 14.dp, vertical = 10.dp).heightIn(min = 40.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(label, color = Muted, fontSize = 11.sp)
+        if (text.isNotBlank()) Text(text, fontSize = 14.sp)
     }
 }
 
 @Composable
-private fun Problems(state: TripState) {
+internal fun Problems(state: TripState) {
     if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Accent)
     val message = when (state.problem) {
         TripProblem.NONE -> return

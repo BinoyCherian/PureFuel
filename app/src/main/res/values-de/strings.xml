@@ -140,4 +140,15 @@
     <string name="trip_detour">Umweg über die Straße: +%1$s km</string>
     <string name="trip_detour_checking">Umweg wird geprüft…</string>
     <string name="trip_detour_unknown">Umweg nicht geprüft. Sieh auf der Karte nach, bevor du dich auf diesen Stopp verlässt.</string>
+    <string name="place_home">Zuhause</string>
+    <string name="place_work">Arbeit</string>
+    <string name="place_recent">Zuletzt</string>
+    <string name="place_set_home">Adresse zu Hause</string>
+    <string name="place_set_work">Adresse der Arbeit</string>
+    <string name="place_clear_recent">Letzte Orte löschen</string>
+    <string name="preset_title">Mit einem typischen Fahrzeug beginnen</string>
+    <string name="preset_small">Kleinwagen</string>
+    <string name="preset_family">Familienauto</string>
+    <string name="preset_suv">SUV</string>
+    <string name="preset_hint">Typische Werte: an Ihr Fahrzeug anpassen.</string>
 </resources>

@@ -144,4 +144,15 @@
     <string name="trip_detour">Objazd drogą: +%1$s km</string>
     <string name="trip_detour_checking">Sprawdzanie objazdu…</string>
     <string name="trip_detour_unknown">Objazd niesprawdzony. Zobacz mapę, zanim zaufasz temu postojowi.</string>
+    <string name="place_home">Dom</string>
+    <string name="place_work">Praca</string>
+    <string name="place_recent">Ostatnie</string>
+    <string name="place_set_home">Adres domu</string>
+    <string name="place_set_work">Adres pracy</string>
+    <string name="place_clear_recent">Wyczyść ostatnie miejsca</string>
+    <string name="preset_title">Zacznij od typowego pojazdu</string>
+    <string name="preset_small">Małe auto</string>
+    <string name="preset_family">Auto rodzinne</string>
+    <string name="preset_suv">SUV</string>
+    <string name="preset_hint">Typowe wartości: dostosuj je do swojego pojazdu.</string>
 </resources>

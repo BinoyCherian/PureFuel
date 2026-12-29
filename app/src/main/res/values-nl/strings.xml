@@ -140,4 +140,15 @@
     <string name="trip_detour">Omweg over de weg: +%1$s km</string>
     <string name="trip_detour_checking">Omweg controleren…</string>
     <string name="trip_detour_unknown">Omweg niet gecontroleerd. Kijk op de kaart voor je op deze stop rekent.</string>
+    <string name="place_home">Thuis</string>
+    <string name="place_work">Werk</string>
+    <string name="place_recent">Recent</string>
+    <string name="place_set_home">Je thuisadres</string>
+    <string name="place_set_work">Je werkadres</string>
+    <string name="place_clear_recent">Recente plaatsen wissen</string>
+    <string name="preset_title">Begin met een typisch voertuig</string>
+    <string name="preset_small">Kleine auto</string>
+    <string name="preset_family">Gezinsauto</string>
+    <string name="preset_suv">SUV</string>
+    <string name="preset_hint">Typische waarden: pas ze aan je voertuig aan.</string>
 </resources>

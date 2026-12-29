@@ -16,6 +16,10 @@ internal data class TripState(
     val fromPlace: GeoPlace? = null,
     val toPlace: GeoPlace? = null,
     val choosing: TripEnd? = null,
+    /** The end whose search screen is open. */
+    val searching: TripEnd? = null,
+    /** Set while the next place chosen is to be kept as Home or Work. */
+    val saving: Shortcut? = null,
     val choices: List<GeoPlace> = emptyList(),
     /** How full the tank is at the start. */
     val startShare: Float = 0.5f,
@@ -38,8 +42,13 @@ internal class TripModel(
     private val routing: (RoutePoint, RoutePoint) -> Route = ::fetchRoute,
     private val naming: (List<Station>) -> List<Station> = StationIdentity::nameEach,
     private val charging: (Route) -> List<Charger> = ::fetchChargers,
-    private val via: (RoutePoint, RoutePoint, RoutePoint) -> Route = ::fetchRouteVia
+    private val via: (RoutePoint, RoutePoint, RoutePoint) -> Route = ::fetchRouteVia,
+    saved: SavedPlaces = SavedPlaces(),
+    private val keep: (SavedPlaces) -> Unit = {}
 ) {
+    var places by mutableStateOf(saved)
+        private set
+
     var state by mutableStateOf(TripState())
         private set
 
@@ -151,11 +160,53 @@ internal class TripModel(
         }
     }
 
+    fun open(end: TripEnd) {
+        request++
+        state = state.copy(
+            searching = end, saving = null, choosing = null, choices = emptyList(),
+            busy = false, problem = TripProblem.NONE
+        )
+    }
+
+    fun closeSearch() {
+        // Answers still on their way are no longer wanted.
+        request++
+        state = state.copy(
+            searching = null, saving = null, choosing = null, choices = emptyList(),
+            busy = false, problem = TripProblem.NONE
+        )
+    }
+
+    /** Starts an empty search whose result is kept as Home or Work. */
+    fun setShortcut(shortcut: Shortcut) {
+        val end = state.searching ?: return
+        type(end, "")
+        state = state.copy(saving = shortcut)
+    }
+
+    fun useMyLocation() {
+        type(TripEnd.FROM, "")
+        closeSearch()
+    }
+
+    fun clearRecent() = keepPlaces(places.copy(recent = emptyList()))
+
     fun choose(place: GeoPlace) {
-        val end = state.choosing ?: return
-        val chosen = if (end == TripEnd.FROM) state.copy(from = place.label, fromPlace = place)
-        else state.copy(to = place.label, toPlace = place)
-        state = chosen.copy(choosing = null, choices = emptyList())
+        val end = state.searching ?: state.choosing ?: return
+        keepPlaces(when {
+            state.saving == Shortcut.HOME -> places.copy(home = place)
+            state.saving == Shortcut.WORK -> places.copy(work = place)
+            place == places.home || place == places.work -> places
+            else -> places.used(place)
+        })
+        state = if (end == TripEnd.FROM) state.copy(from = place.label, fromPlace = place, route = null)
+        else state.copy(to = place.label, toPlace = place, route = null)
+        closeSearch()
+    }
+
+    private fun keepPlaces(next: SavedPlaces) {
+        places = next
+        keep(next)
     }
 
     fun startWith(share: Float) {

@@ -138,4 +138,15 @@
     <string name="trip_detour">道路での遠回り：+%1$s km</string>
     <string name="trip_detour_checking">遠回りを確認中…</string>
     <string name="trip_detour_unknown">遠回りは未確認です。この地点を当てにする前に地図を確認してください。</string>
+    <string name="place_home">自宅</string>
+    <string name="place_work">職場</string>
+    <string name="place_recent">最近の場所</string>
+    <string name="place_set_home">自宅の住所</string>
+    <string name="place_set_work">職場の住所</string>
+    <string name="place_clear_recent">最近の場所を消去</string>
+    <string name="preset_title">代表的な車両から始める</string>
+    <string name="preset_small">小型車</string>
+    <string name="preset_family">ファミリーカー</string>
+    <string name="preset_suv">SUV</string>
+    <string name="preset_hint">代表値です。お使いの車に合わせて調整してください。</string>
 </resources>

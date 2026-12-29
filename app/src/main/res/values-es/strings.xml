@@ -140,4 +140,15 @@
     <string name="trip_detour">Desvío por carretera: +%1$s km</string>
     <string name="trip_detour_checking">Comprobando el desvío…</string>
     <string name="trip_detour_unknown">Desvío sin comprobar. Mira el mapa antes de contar con esta parada.</string>
+    <string name="place_home">Casa</string>
+    <string name="place_work">Trabajo</string>
+    <string name="place_recent">Recientes</string>
+    <string name="place_set_home">Dirección de casa</string>
+    <string name="place_set_work">Dirección del trabajo</string>
+    <string name="place_clear_recent">Borrar lugares recientes</string>
+    <string name="preset_title">Partir de un vehículo típico</string>
+    <string name="preset_small">Coche pequeño</string>
+    <string name="preset_family">Familiar</string>
+    <string name="preset_suv">SUV</string>
+    <string name="preset_hint">Valores típicos: ajústalos a tu vehículo.</string>
 </resources>

@@ -476,6 +476,29 @@ private fun AboutLink(icon: Int, title: String, detail: String? = null, onClick:
     }
 }
 
+/** Typical figures to start from: litres, or kWh for an electric vehicle. */
+private class Preset(
+    val label: Int, val type: String,
+    val litres: String, val tank: String, val kwh: String, val battery: String
+)
+
+private val presets = listOf(
+    Preset(R.string.preset_small, "Car", "5", "45", "15", "45"),
+    Preset(R.string.preset_family, "Car", "5.5", "55", "17", "60"),
+    Preset(R.string.preset_suv, "Car", "6.5", "60", "19", "75"),
+    Preset(R.string.type_van, "Van", "8", "70", "25", "75")
+)
+
+@Composable
+private fun Chip(selected: Boolean, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected, onClick = onClick, label = { Text(label) }, modifier = modifier, border = null,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = Night, selectedContainerColor = Accent, selectedLabelColor = Night
+        )
+    )
+}
+
 @Composable
 internal fun VehicleDialog(initial: Vehicle?, onDismiss: () -> Unit, onSave: (Vehicle) -> Unit) {
     var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
@@ -494,6 +517,13 @@ internal fun VehicleDialog(initial: Vehicle?, onDismiss: () -> Unit, onSave: (Ve
     var plug by rememberSaveable { mutableStateOf(initial?.plug ?: PLUG_CCS) }
     var charge by rememberSaveable { mutableStateOf(figure(initial?.chargeKw)) }
     val electric = fuel == ELECTRIC
+    var preset by rememberSaveable { mutableStateOf(-1) }
+    fun apply(index: Int, forElectric: Boolean) {
+        val chosen = presets.getOrNull(index) ?: return
+        type = chosen.type
+        consumption = if (forElectric) chosen.kwh else chosen.litres
+        tank = if (forElectric) chosen.battery else chosen.tank
+    }
     val chargeKw = parseFigure(charge, 3.0..500.0)
     val badCharge = electric && charge.isNotBlank() && chargeKw == null
     AlertDialog(
@@ -504,11 +534,34 @@ internal fun VehicleDialog(initial: Vehicle?, onDismiss: () -> Unit, onSave: (Ve
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it },
                     label = { Text(stringResource(R.string.vehicle_name)) }, singleLine = true)
+                if (initial == null) {
+                    Text(stringResource(R.string.preset_title), color = Muted, fontSize = 12.sp)
+                    presets.indices.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            pair.forEach { index ->
+                                Chip(preset == index, stringResource(presets[index].label), Modifier.weight(1f)) {
+                                    preset = index
+                                    apply(index, electric)
+                                }
+                            }
+                        }
+                    }
+                    if (preset >= 0) Text(stringResource(R.string.preset_hint), color = Muted, fontSize = 11.sp)
+                }
                 Choice(stringResource(R.string.vehicle_type), type, vehicleTypes, { typeName(it) }) { type = it }
-                Choice(stringResource(R.string.fuel), fuel, fuelTypes, { fuelName(it) }) {
-                    // Litres and kWh are not interchangeable.
-                    if ((it == ELECTRIC) != electric) { consumption = ""; fill = ""; tank = "" }
-                    fuel = it
+                Text(stringResource(R.string.fuel), color = Muted, fontSize = 12.sp)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    fuelTypes.forEach { option ->
+                        Chip(fuel == option, fuelName(option)) {
+                            // Litres and kWh are not interchangeable.
+                            val changed = (option == ELECTRIC) != electric
+                            fuel = option
+                            if (changed) {
+                                consumption = ""; fill = ""; tank = ""
+                                apply(preset, option == ELECTRIC)
+                            }
+                        }
+                    }
                 }
                 FigureField(stringResource(if (electric) R.string.consumption_ev else R.string.consumption), consumption, badConsumption) { consumption = it }
                 if (!electric) FigureField(stringResource(R.string.usual_fill), fill, badFill) { fill = it }
