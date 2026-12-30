@@ -85,7 +85,7 @@ internal fun fetchChargers(route: Route): List<Charger> = mergeChargers(
         try {
             connection.connectTimeout = 10000
             connection.readTimeout = 30000
-            connection.setRequestProperty("User-Agent", "PureFuel-Android/0.2 (open-source fuel price app)")
+            connection.setRequestProperty("User-Agent", "PureFuel-Android/0.2 (fuel price app)")
             if (connection.responseCode !in 200..299) throw IOException("Chargers ${connection.responseCode}")
             parseChargers(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
         } finally {

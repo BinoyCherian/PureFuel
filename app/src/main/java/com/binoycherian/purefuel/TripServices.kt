@@ -23,7 +23,7 @@ private fun <T> get(url: String, read: (Int, String) -> T): T {
     try {
         connection.connectTimeout = 10000
         connection.readTimeout = 30000
-        connection.setRequestProperty("User-Agent", "PureFuel-Android/0.2 (open-source fuel price app)")
+        connection.setRequestProperty("User-Agent", "PureFuel-Android/0.2 (fuel price app)")
         val code = connection.responseCode
         val body = if (code in 200..299) connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() } else ""
         return read(code, body)

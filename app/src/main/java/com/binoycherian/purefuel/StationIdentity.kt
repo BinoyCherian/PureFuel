@@ -109,7 +109,7 @@ internal object StationIdentity {
             connection.connectTimeout = 10000
             connection.readTimeout = 25000
             connection.doOutput = true
-            connection.setRequestProperty("User-Agent", "PureFuel-Android/0.2 (open-source fuel price app)")
+            connection.setRequestProperty("User-Agent", "PureFuel-Android/0.2 (fuel price app)")
             connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
             val body = "data=" + URLEncoder.encode(query, "UTF-8")
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
