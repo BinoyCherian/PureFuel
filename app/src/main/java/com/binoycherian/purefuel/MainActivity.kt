@@ -180,7 +180,8 @@ class MainActivity : ComponentActivity() {
                 )
                 Page.MAP -> MapScreen(
                     here = here, items = nearby, fuel = vehicle.fuel,
-                    onBack = { model.page = Page.HOME }, onDirections = { openMap(it) }
+                    onBack = { model.page = Page.HOME }, onDirections = { openMap(it) },
+                    stations = search.stations, radiusKm = model.radiusKm
                 )
                 Page.HOME -> HomeScreen(
                     vehicles = model.garage.vehicles,

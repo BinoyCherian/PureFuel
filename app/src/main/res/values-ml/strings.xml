@@ -151,4 +151,6 @@
     <string name="preset_family">കുടുംബ കാർ</string>
     <string name="preset_suv">SUV</string>
     <string name="preset_hint">സാധാരണ കണക്കുകളാണ്: നിങ്ങളുടെ വാഹനത്തിന് അനുസരിച്ച് മാറ്റുക.</string>
+    <string name="map_search_area">ഈ പ്രദേശത്ത് തിരയുക</string>
+    <string name="map_back_to_me">എന്റെ അടുത്തേക്ക് മടങ്ങുക</string>
 </resources>

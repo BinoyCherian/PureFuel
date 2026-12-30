@@ -1,5 +1,6 @@
 package com.binoycherian.purefuel
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -179,5 +180,20 @@ class StationsTest {
         val json = stationsGeoJson(nearbyStations(parse(station("1")), 48.85, 2.35, "Gazole", 10, SortBy.PRICE))
         assertTrue(json.contains(""""id":"1""""))
         assertTrue(json.contains(""""coordinates":[2.35,48.85]"""))
+    }
+
+    @Test fun searchedAreaIsCheapestFirstWithDistancesFromTheUser() {
+        fun station(id: String, lat: Double, price: Double) = Station(
+            id, "", "", "", lat, 4.85, listOf(FuelPrice("Gazole", price, "")), emptySet()
+        )
+        val all = listOf(station("home", 48.85, 1.5), station("dear", 45.75, 1.8), station("cheap", 45.76, 1.6))
+        val found = stationsInArea(all, 45.75, 4.85, 48.85, 4.85, "Gazole", 10)
+        assertEquals(listOf("cheap", "dear"), found.map { it.station.id })
+        assertEquals(distanceKm(48.85, 4.85, 45.76, 4.85), found.first().km, 0.001)
+    }
+
+    @Test fun aSmallMoveOfTheMapOffersNoSearch() {
+        assertFalse(movedAway(48.85, 2.35, 48.86, 2.35, 10))
+        assertTrue(movedAway(48.85, 2.35, 48.90, 2.35, 10))
     }
 }

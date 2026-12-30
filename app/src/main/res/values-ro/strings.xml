@@ -153,4 +153,6 @@
     <string name="preset_family">Mașină de familie</string>
     <string name="preset_suv">SUV</string>
     <string name="preset_hint">Valori tipice: ajustează-le pentru vehiculul tău.</string>
+    <string name="map_search_area">Caută în această zonă</string>
+    <string name="map_back_to_me">Înapoi la mine</string>
 </resources>
