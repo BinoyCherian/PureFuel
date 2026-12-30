@@ -153,4 +153,6 @@
     <string name="preset_hint">आम आँकड़े हैं: अपने वाहन के अनुसार बदलें।</string>
     <string name="map_search_area">इस क्षेत्र में खोजें</string>
     <string name="map_back_to_me">मेरे पास लौटें</string>
+    <string name="language">भाषा</string>
+    <string name="system_default">सिस्टम की भाषा</string>
 </resources>

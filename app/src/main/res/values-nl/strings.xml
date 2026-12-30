@@ -153,4 +153,6 @@
     <string name="preset_hint">Typische waarden: pas ze aan je voertuig aan.</string>
     <string name="map_search_area">Zoek in dit gebied</string>
     <string name="map_back_to_me">Terug naar mij</string>
+    <string name="language">Taal</string>
+    <string name="system_default">Systeemstandaard</string>
 </resources>

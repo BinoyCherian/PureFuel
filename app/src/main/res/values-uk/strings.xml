@@ -157,4 +157,6 @@
     <string name="preset_hint">Типові значення: уточніть для свого авто.</string>
     <string name="map_search_area">Шукати в цій області</string>
     <string name="map_back_to_me">Назад до мене</string>
+    <string name="language">Мова</string>
+    <string name="system_default">Мова системи</string>
 </resources>

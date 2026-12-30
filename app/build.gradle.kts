@@ -42,6 +42,8 @@ android {
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("playUpload")
         }
     }
+    // Play normally delivers only the phone's languages, which would leave the in-app choice without texts.
+    bundle { language { enableSplit = false } }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

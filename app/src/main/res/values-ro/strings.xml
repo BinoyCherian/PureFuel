@@ -155,4 +155,6 @@
     <string name="preset_hint">Valori tipice: ajustează-le pentru vehiculul tău.</string>
     <string name="map_search_area">Caută în această zonă</string>
     <string name="map_back_to_me">Înapoi la mine</string>
+    <string name="language">Limbă</string>
+    <string name="system_default">Limba sistemului</string>
 </resources>

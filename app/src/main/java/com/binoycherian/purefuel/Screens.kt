@@ -398,6 +398,16 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit, lowe
 internal fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+    var choosingLanguage by rememberSaveable { mutableStateOf(false) }
+    val language = AppLanguage.current(context)
+    if (choosingLanguage) LanguageDialog(
+        current = language,
+        onChoose = { tag ->
+            choosingLanguage = false
+            context.findActivity()?.let { AppLanguage.choose(it, tag) }
+        },
+        onDismiss = { choosingLanguage = false }
+    )
     fun open(action: String, uri: String) {
         runCatching { context.startActivity(Intent(action, Uri.parse(uri))) }
     }
@@ -444,6 +454,10 @@ internal fun AboutScreen(onBack: () -> Unit) {
                         )
                         Spacer(Modifier.height(40.dp))
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel)) {
+                            AboutLink(R.drawable.ic_language, stringResource(R.string.language),
+                                detail = language?.let { languageName(it) } ?: stringResource(R.string.system_default),
+                                external = false) { choosingLanguage = true }
+                            HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = Muted.copy(alpha = 0.18f))
                             AboutLink(R.drawable.ic_privacy, stringResource(R.string.privacy_policy)) {
                                 open(Intent.ACTION_VIEW, "https://github.com/BinoyCherian/privacy-policies/blob/main/purefuel/privacy-policy.md")
                             }
@@ -465,7 +479,7 @@ internal fun AboutScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun AboutLink(icon: Int, title: String, detail: String? = null, onClick: () -> Unit) {
+private fun AboutLink(icon: Int, title: String, detail: String? = null, external: Boolean = true, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick)
             .heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 12.dp),
@@ -477,7 +491,7 @@ private fun AboutLink(icon: Int, title: String, detail: String? = null, onClick:
             Text(title, fontSize = 15.sp)
             if (detail != null) Text(detail, color = Muted, fontSize = 12.sp)
         }
-        Icon(painterResource(R.drawable.ic_open), contentDescription = null, tint = Muted, modifier = Modifier.size(18.dp))
+        if (external) Icon(painterResource(R.drawable.ic_open), contentDescription = null, tint = Muted, modifier = Modifier.size(18.dp))
     }
 }
 
