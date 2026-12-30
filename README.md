@@ -71,3 +71,7 @@ Results can be sorted by price or distance within 5, 10, 20 or 50 km.
 ## Multiple vehicles
 
 Add separate vehicle profiles (car, motorcycle, van, truck or camper), assign each a fuel type, and tap a profile to switch. Profiles and the selected vehicle are stored locally on the device. Nearby results are recalculated for the selected vehicle's fuel type.
+
+## Licence
+
+Copyright (c) 2026 Binoy Cherian. All rights reserved. See [LICENSE](LICENSE).
