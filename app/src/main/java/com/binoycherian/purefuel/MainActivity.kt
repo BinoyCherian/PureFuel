@@ -174,7 +174,8 @@ class MainActivity : ComponentActivity() {
                 Page.ABOUT -> AboutScreen(onBack = { model.page = Page.HOME })
                 Page.TRIP -> TripScreen(
                     trip = model.trip, vehicle = vehicle, stations = search.stations, here = here,
-                    locating = search.loading, onBack = { model.page = Page.HOME }, onLocate = { requestSearch() },
+                    locating = search.loading, problem = search.problem, status = statusText(search.status),
+                    onFixProblem = { openSettings(search.problem) }, onBack = { model.page = Page.HOME }, onLocate = { requestSearch() },
                     onEditVehicle = { editing = true }, onDirections = { openMap(it) }
                 )
                 Page.MAP -> MapScreen(
