@@ -159,6 +159,8 @@ internal fun HomeScreen(
     fun SearchAction() {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (!hasStations) {
+                // Without a list, this is the only place that says why nothing was found.
+                if (problem != Problem.NONE) Text(status, color = Amber, fontSize = 12.sp)
                 Button(
                     onClick = onRefresh, enabled = !loading,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),

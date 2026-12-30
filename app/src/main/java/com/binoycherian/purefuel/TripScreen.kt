@@ -26,7 +26,8 @@ private val levels = listOf(0.1f to R.string.trip_level_low, 0.25f to R.string.t
 @Composable
 internal fun TripScreen(
     trip: TripModel, vehicle: Vehicle, stations: List<Station>, here: Fix?, locating: Boolean,
-    onBack: () -> Unit, onLocate: () -> Unit, onEditVehicle: () -> Unit, onDirections: (Station) -> Unit
+    onBack: () -> Unit, onLocate: () -> Unit, onEditVehicle: () -> Unit, onDirections: (Station) -> Unit,
+    problem: Problem = Problem.NONE, status: String = "", onFixProblem: () -> Unit = {}
 ) {
     val state = trip.state
     Surface(Modifier.fillMaxSize(), color = Night) {
@@ -47,7 +48,7 @@ internal fun TripScreen(
                 Text(stringResource(R.string.trip_title), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
             val route = state.route
-            if (route == null) TripForm(trip, vehicle, here, locating, onLocate, onEditVehicle)
+            if (route == null) TripForm(trip, vehicle, here, locating, onLocate, onEditVehicle, problem, status, onFixProblem)
             else if (vehicle.electric) ElectricResult(trip, route, vehicle, onDirections)
             else TripResult(trip, route, vehicle, stations, onDirections)
         }
@@ -56,7 +57,8 @@ internal fun TripScreen(
 
 @Composable
 private fun TripForm(
-    trip: TripModel, vehicle: Vehicle, here: Fix?, locating: Boolean, onLocate: () -> Unit, onEditVehicle: () -> Unit
+    trip: TripModel, vehicle: Vehicle, here: Fix?, locating: Boolean, onLocate: () -> Unit, onEditVehicle: () -> Unit,
+    problem: Problem, status: String, onFixProblem: () -> Unit
 ) {
     val state = trip.state
     // Planning from the user's position waits for a new one: the last may be hours old.
@@ -72,7 +74,14 @@ private fun TripForm(
     PlaceField(trip, TripEnd.FROM, state.from, stringResource(R.string.trip_from))
     if (state.from.isBlank()) {
         if (here != null) Text(stringResource(R.string.trip_from_here), color = Muted, fontSize = 12.sp)
-        else OutlinedButton(onClick = onLocate) { Text(stringResource(R.string.trip_use_location)) }
+        else {
+            OutlinedButton(onClick = onLocate, enabled = !locating) { Text(stringResource(R.string.trip_use_location)) }
+            // A failed download does not stop the position from being used, so it is left out.
+            if (problem != Problem.NONE && problem != Problem.DOWNLOAD) Text(status, color = Amber, fontSize = 13.sp)
+            if (problem == Problem.PERMISSION_DENIED || problem == Problem.LOCATION_OFF) {
+                OutlinedButton(onClick = onFixProblem) { Text(stringResource(R.string.open_settings), color = Amber) }
+            }
+        }
     }
     PlaceField(trip, TripEnd.TO, state.to, stringResource(R.string.trip_to))
 

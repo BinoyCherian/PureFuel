@@ -146,6 +146,12 @@ class ResultsUiTest {
     }
 
     @Test
+    fun problemIsExplainedBeforeAnyStationIsListed() {
+        show(data = emptyList(), height = 600, problem = Problem.NO_FIX)
+        compose.onNodeWithText("status").assertIsDisplayed()
+    }
+
+    @Test
     fun oldPricesAreFlagged() {
         show(data = listOf(stations[0]))
         compose.onNodeWithText("Old price:", substring = true).assertExists()
