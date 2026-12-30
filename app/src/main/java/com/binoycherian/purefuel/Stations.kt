@@ -188,6 +188,21 @@ internal fun nearbyStations(
     return inRange.sortedWith(order)
 }
 
+/**
+ * Stations within [radiusKm] of a place looked at on the map, cheapest first. Their distances are still
+ * measured from the user.
+ */
+internal fun stationsInArea(
+    stations: List<Station>, centreLat: Double, centreLon: Double, hereLat: Double, hereLon: Double,
+    fuel: String, radiusKm: Int
+): List<NearbyStation> =
+    nearbyStations(stations, centreLat, centreLon, fuel, radiusKm, SortBy.PRICE)
+        .map { it.copy(km = distanceKm(hereLat, hereLon, it.station.lat, it.station.lon)) }
+
+/** Whether the map has moved far enough from what is shown to be worth searching again. */
+internal fun movedAway(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double, radiusKm: Int) =
+    distanceKm(fromLat, fromLon, toLat, toLon) > radiusKm / 3.0
+
 /** A degree of latitude is over 111 km, so this never drops a station within [km]. */
 internal fun tooFarNorthOrSouth(fromLat: Double, toLat: Double, km: Int) = abs(toLat - fromLat) * 111.0 > km
 

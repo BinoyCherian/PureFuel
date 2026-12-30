@@ -151,4 +151,6 @@
     <string name="preset_family">Familiar</string>
     <string name="preset_suv">SUV</string>
     <string name="preset_hint">Valores típicos: ajústalos a tu vehículo.</string>
+    <string name="map_search_area">Buscar en esta zona</string>
+    <string name="map_back_to_me">Volver a mí</string>
 </resources>

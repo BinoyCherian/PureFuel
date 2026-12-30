@@ -151,4 +151,6 @@
     <string name="preset_family">Gezinsauto</string>
     <string name="preset_suv">SUV</string>
     <string name="preset_hint">Typische waarden: pas ze aan je voertuig aan.</string>
+    <string name="map_search_area">Zoek in dit gebied</string>
+    <string name="map_back_to_me">Terug naar mij</string>
 </resources>

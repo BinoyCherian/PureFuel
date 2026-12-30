@@ -151,4 +151,6 @@
     <string name="preset_family">Familienauto</string>
     <string name="preset_suv">SUV</string>
     <string name="preset_hint">Typische Werte: an Ihr Fahrzeug anpassen.</string>
+    <string name="map_search_area">In diesem Bereich suchen</string>
+    <string name="map_back_to_me">Zurück zu mir</string>
 </resources>

@@ -149,4 +149,6 @@
     <string name="preset_family">ファミリーカー</string>
     <string name="preset_suv">SUV</string>
     <string name="preset_hint">代表値です。お使いの車に合わせて調整してください。</string>
+    <string name="map_search_area">このエリアを検索</string>
+    <string name="map_back_to_me">現在地に戻る</string>
 </resources>

@@ -155,4 +155,6 @@
     <string name="preset_family">Сімейне авто</string>
     <string name="preset_suv">Кросовер</string>
     <string name="preset_hint">Типові значення: уточніть для свого авто.</string>
+    <string name="map_search_area">Шукати в цій області</string>
+    <string name="map_back_to_me">Назад до мене</string>
 </resources>

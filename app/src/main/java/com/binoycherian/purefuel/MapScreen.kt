@@ -110,25 +110,54 @@ internal fun MapPreview(
 /** Stations around the user. Tap a marker for its price and directions. */
 @Composable
 internal fun MapScreen(
-    here: Fix?, items: List<NearbyStation>, fuel: String, onBack: () -> Unit, onDirections: (Station) -> Unit
+    here: Fix?, items: List<NearbyStation>, fuel: String, onBack: () -> Unit, onDirections: (Station) -> Unit,
+    stations: List<Station> = emptyList(), radiusKm: Int = 10
 ) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    val selected = items.firstOrNull { it.station.id == selectedId }
+    // Latitude and longitude: the middle of the map, and of the area searched instead of the user's own.
+    var centre by rememberSaveable { mutableStateOf<DoubleArray?>(null) }
+    var area by rememberSaveable { mutableStateOf<DoubleArray?>(null) }
+    var recentre by rememberSaveable { mutableIntStateOf(0) }
+    val searched = area
+    val shown = remember(searched, items, stations, here, fuel, radiusKm) {
+        if (searched == null || here == null) items
+        else stationsInArea(stations, searched[0], searched[1], here.lat, here.lon, fuel, radiusKm)
+    }
+    // A searched area opens on its cheapest station; nearby, a marker is tapped first.
+    val selected = shown.firstOrNull { it.station.id == selectedId } ?: shown.firstOrNull().takeIf { area != null }
+    val canSearch = fuel != ELECTRIC && stations.isNotEmpty() && here != null && centre?.let { at ->
+        val from = area ?: doubleArrayOf(here.lat, here.lon)
+        movedAway(from[0], from[1], at[0], at[1], radiusKm)
+    } == true
+    val currentCanSearch by rememberUpdatedState(canSearch)
     val currentOnBack by rememberUpdatedState(onBack)
     Surface(Modifier.fillMaxSize(), color = Night) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val wide = maxWidth > maxHeight
             val currentHere by rememberUpdatedState(here)
-            val currentItems by rememberUpdatedState(items)
+            val currentItems by rememberUpdatedState(shown)
             // Moves the same map between the two layouts, so that rotating keeps its view.
             val map = remember {
                 movableContentOf<Modifier> { modifier ->
                   Box(modifier) {
-                    StationMap(currentHere, currentItems, Modifier.matchParentSize()) { selectedId = it }
+                    StationMap(
+                        currentHere, currentItems, Modifier.matchParentSize(), recentre = recentre,
+                        onMoved = { lat, lon -> centre = doubleArrayOf(lat, lon) }
+                    ) { selectedId = it }
                     IconButton(onClick = { currentOnBack() }, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
                         .size(52.dp).background(Panel, CircleShape)) {
                         Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
+                    if (currentCanSearch) Button(
+                        onClick = { area = centre; selectedId = null },
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp, start = 72.dp, end = 72.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Night)
+                    ) { Text(stringResource(R.string.map_search_area), fontWeight = FontWeight.Bold) }
+                    if (area != null) FilledTonalButton(
+                        onClick = { area = null; centre = null; selectedId = null; recentre++ },
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = Panel, contentColor = Accent)
+                    ) { Text(stringResource(R.string.map_back_to_me)) }
                   }
                 }
             }
@@ -138,11 +167,12 @@ internal fun MapScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     val electric = fuel == ELECTRIC
-                    if (!electric) Text(pluralStringResource(R.plurals.station_count, items.size, items.size, fuelName(fuel)), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    if (!electric) Text(pluralStringResource(R.plurals.station_count, shown.size, shown.size, fuelName(fuel)), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     if (electric) Text(stringResource(R.string.map_electric), fontSize = 15.sp)
                     else if (selected == null) Text(stringResource(R.string.tap_marker), fontSize = 15.sp)
                     else {
-                        StationCard(selected, onDirections)
+                        val lowest = area != null && selected.price.value == shown.first().price.value
+                        StationCard(selected, onDirections, lowest = lowest)
                     }
                     Attribution()
                 }
@@ -276,6 +306,9 @@ internal fun rememberMapHost(): MapHost {
 @Composable
 internal fun StationMap(
     here: Fix?, items: List<NearbyStation>, modifier: Modifier, route: List<RoutePoint> = emptyList(),
+    /** A new value forgets where the user moved the map, and shows the items again. */
+    recentre: Int = 0,
+    onMoved: (Double, Double) -> Unit = { _, _ -> },
     onSelect: (String?) -> Unit
 ) {
     // A screen shown on its own, as in tests, gets its own map.
@@ -285,11 +318,13 @@ internal fun StationMap(
     // Latitude, longitude and zoom, once the user has moved the map.
     var camera by rememberSaveable { mutableStateOf<DoubleArray?>(null) }
     var size by remember { mutableStateOf(IntSize.Zero) }
+    val moved by rememberUpdatedState(onMoved)
+    var centred by rememberSaveable { mutableIntStateOf(recentre) }
 
     DisposableEffect(host) {
         host.movedByUser = false
         host.onSelect = { select(it) }
-        host.onUserMove = { camera = it }
+        host.onUserMove = { camera = it; moved(it[0], it[1]) }
         onDispose {
             host.onSelect = {}
             host.onUserMove = {}
@@ -301,8 +336,16 @@ internal fun StationMap(
         host.map?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(saved[0], saved[1]), saved[2]))
     }
 
+    // Declared before the drawing below, so that it sees the camera forgotten.
+    LaunchedEffect(recentre) {
+        if (recentre == centred) return@LaunchedEffect
+        centred = recentre
+        camera = null
+        host.movedByUser = false
+    }
+
     // The size is a key: the same view is larger or smaller on another screen.
-    LaunchedEffect(host.style, items, here, size, route) {
+    LaunchedEffect(host.style, items, here, size, route, recentre) {
         val loaded = host.style?.takeIf { it.isFullyLoaded } ?: return@LaunchedEffect
         // Always set: the same map is shared, and other screens have no route.
         loaded.getSourceAs<GeoJsonSource>("route")?.setGeoJson(routeGeoJson(route))
