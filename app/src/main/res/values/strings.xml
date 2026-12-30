@@ -153,4 +153,6 @@
     <string name="preset_hint">Typical figures: adjust them to your vehicle.</string>
     <string name="map_search_area">Search this area</string>
     <string name="map_back_to_me">Back to me</string>
+    <string name="language">Language</string>
+    <string name="system_default">System default</string>
 </resources>

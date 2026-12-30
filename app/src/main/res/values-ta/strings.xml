@@ -153,4 +153,6 @@
     <string name="preset_hint">வழக்கமான மதிப்புகள்: உங்கள் வாகனத்திற்கு ஏற்ப மாற்றவும்.</string>
     <string name="map_search_area">இந்தப் பகுதியில் தேடு</string>
     <string name="map_back_to_me">என் இடத்திற்குத் திரும்பு</string>
+    <string name="language">மொழி</string>
+    <string name="system_default">சிஸ்டம் மொழி</string>
 </resources>

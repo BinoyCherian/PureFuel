@@ -153,4 +153,6 @@
     <string name="preset_hint">Valores típicos: ajústalos a tu vehículo.</string>
     <string name="map_search_area">Buscar en esta zona</string>
     <string name="map_back_to_me">Volver a mí</string>
+    <string name="language">Idioma</string>
+    <string name="system_default">Idioma del sistema</string>
 </resources>

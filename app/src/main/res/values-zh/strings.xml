@@ -151,4 +151,6 @@
     <string name="preset_hint">典型数值：请按您的车辆调整。</string>
     <string name="map_search_area">搜索此区域</string>
     <string name="map_back_to_me">回到我的位置</string>
+    <string name="language">语言</string>
+    <string name="system_default">跟随系统</string>
 </resources>

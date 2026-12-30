@@ -1,5 +1,6 @@
 package com.binoycherian.purefuel
 
+import android.content.res.Configuration
 import android.Manifest
 import android.app.Application
 import android.content.Context
@@ -40,7 +41,7 @@ private val compactTypography = Typography().let {
 internal class PureFuelModel(application: Application) : AndroidViewModel(application) {
     private val store = VehicleStore(
         application.getSharedPreferences("purefuel", Context.MODE_PRIVATE),
-        Garage().let { it.replaceCurrent(it.current.copy(name = application.getString(R.string.default_vehicle))) }
+        Garage().let { it.replaceCurrent(it.current.copy(name = AppLanguage.wrap(application).getString(R.string.default_vehicle))) }
     )
     private val worker = Executors.newSingleThreadExecutor()
     // Separate, so that a slow name lookup never delays prices.
@@ -126,6 +127,16 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
         if (result.values.any { it }) requestSearch() else model.controller.permissionDenied()
+    }
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Before Android 13, a rotation puts dates and numbers back to the phone's language.
+        AppLanguage.wrap(applicationContext)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

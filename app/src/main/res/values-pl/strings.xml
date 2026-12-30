@@ -157,4 +157,6 @@
     <string name="preset_hint">Typowe wartości: dostosuj je do swojego pojazdu.</string>
     <string name="map_search_area">Szukaj w tym obszarze</string>
     <string name="map_back_to_me">Wróć do mnie</string>
+    <string name="language">Język</string>
+    <string name="system_default">Język systemu</string>
 </resources>
