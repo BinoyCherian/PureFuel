@@ -408,6 +408,11 @@ internal fun AboutScreen(onBack: () -> Unit) {
         },
         onDismiss = { choosingLanguage = false }
     )
+    var readingTerms by rememberSaveable { mutableStateOf(false) }
+    if (readingTerms) {
+        TermsScreen(onBack = { readingTerms = false })
+        return
+    }
     fun open(action: String, uri: String) {
         runCatching { context.startActivity(Intent(action, Uri.parse(uri))) }
     }
@@ -457,6 +462,8 @@ internal fun AboutScreen(onBack: () -> Unit) {
                             AboutLink(R.drawable.ic_language, stringResource(R.string.language),
                                 detail = language?.let { languageName(it) } ?: stringResource(R.string.system_default),
                                 external = false) { choosingLanguage = true }
+                            HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = Muted.copy(alpha = 0.18f))
+                            AboutLink(R.drawable.ic_info, stringResource(R.string.terms_of_use), external = false) { readingTerms = true }
                             HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = Muted.copy(alpha = 0.18f))
                             AboutLink(R.drawable.ic_privacy, stringResource(R.string.privacy_policy)) {
                                 open(Intent.ACTION_VIEW, "https://github.com/BinoyCherian/privacy-policies/blob/main/purefuel/privacy-policy.md")

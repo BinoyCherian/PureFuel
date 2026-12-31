@@ -159,4 +159,9 @@
     <string name="map_back_to_me">Wróć do mnie</string>
     <string name="language">Język</string>
     <string name="system_default">Język systemu</string>
+    <string name="terms_of_use">Warunki korzystania</string>
+    <string name="terms_gate_title">Warunki i prywatność</string>
+    <string name="terms_gate_body">Dotykając „Akceptuję”, akceptujesz warunki korzystania i potwierdzasz zapoznanie się z polityką prywatności.</string>
+    <string name="terms_accept">Akceptuję</string>
+    <string name="terms_gate_point">Ceny mogą być błędne lub nieaktualne. Przed podróżą sprawdź je na stacji.</string>
 </resources>

@@ -155,4 +155,9 @@
     <string name="map_back_to_me">Back to me</string>
     <string name="language">Language</string>
     <string name="system_default">System default</string>
+    <string name="terms_of_use">Terms of Use</string>
+    <string name="terms_gate_title">Terms of Use and privacy</string>
+    <string name="terms_gate_body">By tapping “I accept”, you agree to the Terms of Use and acknowledge the privacy policy.</string>
+    <string name="terms_accept">I accept</string>
+    <string name="terms_gate_point">Prices can be wrong or out of date. Check with the station before your trip.</string>
 </resources>

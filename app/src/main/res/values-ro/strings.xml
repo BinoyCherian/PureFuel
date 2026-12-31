@@ -157,4 +157,9 @@
     <string name="map_back_to_me">Înapoi la mine</string>
     <string name="language">Limbă</string>
     <string name="system_default">Limba sistemului</string>
+    <string name="terms_of_use">Termeni de utilizare</string>
+    <string name="terms_gate_title">Termeni și confidențialitate</string>
+    <string name="terms_gate_body">Atingând „Accept”, accepți termenii de utilizare și iei la cunoștință politica de confidențialitate.</string>
+    <string name="terms_accept">Accept</string>
+    <string name="terms_gate_point">Prețurile pot fi greșite sau vechi. Verifică la stație înainte de drum.</string>
 </resources>

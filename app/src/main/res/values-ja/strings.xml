@@ -153,4 +153,9 @@
     <string name="map_back_to_me">現在地に戻る</string>
     <string name="language">言語</string>
     <string name="system_default">システムの設定</string>
+    <string name="terms_of_use">利用規約</string>
+    <string name="terms_gate_title">利用規約とプライバシー</string>
+    <string name="terms_gate_body">「同意する」をタップすると、利用規約に同意し、プライバシーポリシーを確認したことになります。</string>
+    <string name="terms_accept">同意する</string>
+    <string name="terms_gate_point">価格は誤っていたり古い場合があります。出発前にスタンドで確認してください。</string>
 </resources>

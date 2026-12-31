@@ -155,4 +155,9 @@
     <string name="map_back_to_me">Zurück zu mir</string>
     <string name="language">Sprache</string>
     <string name="system_default">Systemstandard</string>
+    <string name="terms_of_use">Nutzungsbedingungen</string>
+    <string name="terms_gate_title">Nutzung und Datenschutz</string>
+    <string name="terms_gate_body">Mit „Ich stimme zu“ akzeptierst du die Nutzungsbedingungen und nimmst die Datenschutzerklärung zur Kenntnis.</string>
+    <string name="terms_accept">Ich stimme zu</string>
+    <string name="terms_gate_point">Preise können falsch oder veraltet sein. Frage vor der Fahrt bei der Tankstelle nach.</string>
 </resources>
