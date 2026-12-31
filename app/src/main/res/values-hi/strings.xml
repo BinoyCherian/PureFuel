@@ -160,4 +160,5 @@
     <string name="terms_gate_body">“मैं स्वीकार करता/करती हूँ” पर टैप करके आप उपयोग की शर्तें स्वीकार करते हैं और गोपनीयता नीति को नोट करते हैं।</string>
     <string name="terms_accept">मैं स्वीकार करता/करती हूँ</string>
     <string name="terms_gate_point">कीमतें गलत या पुरानी हो सकती हैं। यात्रा से पहले स्टेशन से जाँच लें।</string>
+    <string name="dark_mode">डार्क मोड</string>
 </resources>

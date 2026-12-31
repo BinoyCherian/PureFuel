@@ -24,6 +24,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
@@ -130,6 +131,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun attachBaseContext(base: Context) {
+        Appearance.load(base)
         super.attachBaseContext(AppLanguage.wrap(base))
     }
 
@@ -141,10 +143,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Appearance.applyTo(this)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
+            MaterialTheme(colorScheme = (if (Appearance.dark) darkColorScheme() else lightColorScheme()).copy(
                 background = Night, surface = Panel, primary = Accent,
-                onBackground = Color(0xFFF2F7F4), onSurface = Color(0xFFF2F7F4)
+                onBackground = Ink, onSurface = Ink
             ), typography = compactTypography) { TermsGate { App() } }
         }
     }

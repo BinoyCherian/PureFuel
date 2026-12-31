@@ -160,4 +160,5 @@
     <string name="terms_gate_body">Mit „Ich stimme zu“ akzeptierst du die Nutzungsbedingungen und nimmst die Datenschutzerklärung zur Kenntnis.</string>
     <string name="terms_accept">Ich stimme zu</string>
     <string name="terms_gate_point">Preise können falsch oder veraltet sein. Frage vor der Fahrt bei der Tankstelle nach.</string>
+    <string name="dark_mode">Dunkelmodus</string>
 </resources>

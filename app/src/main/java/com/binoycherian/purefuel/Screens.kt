@@ -1,5 +1,6 @@
 package com.binoycherian.purefuel
 
+import androidx.compose.foundation.selection.toggleable
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -46,11 +47,13 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import java.util.Locale
 
-internal val Night = Color(0xFF080C0A)
-internal val Panel = Color(0xFF121A16)
-internal val Accent = Color(0xFFFFD23F)
-internal val Muted = Color(0xFF91A198)
-internal val Amber = Color(0xFFFF8A4C)
+/** Text on [Night] and [Panel]. */
+internal val Ink get() = if (Appearance.dark) Color.White else Color(0xFF101814)
+internal val Night get() = if (Appearance.dark) Color(0xFF080C0A) else Color(0xFFF3F6F4)
+internal val Panel get() = if (Appearance.dark) Color(0xFF121A16) else Color(0xFFFFFFFF)
+internal val Accent get() = if (Appearance.dark) Color(0xFFFFD23F) else Color(0xFF7A5900)
+internal val Muted get() = if (Appearance.dark) Color(0xFF91A198) else Color(0xFF4F5E56)
+internal val Amber get() = if (Appearance.dark) Color(0xFFFF8A4C) else Color(0xFFA8430F)
 
 private const val LIST_LIMIT = 30
 
@@ -102,7 +105,7 @@ internal fun HomeScreen(
                     .semantics { contentDescription = aboutLabel }
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("PURE", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
+                    Text("PURE", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
                     Text("FUEL", color = Accent, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
                 }
             }
@@ -145,7 +148,7 @@ internal fun HomeScreen(
                         )
                     ) {
                         Column(Modifier.widthIn(min = 116.dp).padding(horizontal = 13.dp, vertical = 9.dp)) {
-                            Text(item.name, color = if (active) Accent else Color.White,
+                            Text(item.name, color = if (active) Accent else Ink,
                                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                             Text("${typeName(item.type)} · ${fuelName(item.fuel)}", color = Muted, fontSize = 10.sp, maxLines = 1)
                         }
@@ -222,7 +225,7 @@ internal fun HomeScreen(
             ) {
                 Text(
                     stringResource(R.string.home_nearby_stations),
-                    color = Color.White,
+                    color = Ink,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.2.sp
@@ -341,7 +344,7 @@ private fun Chips(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) 
                 shape = RoundedCornerShape(24.dp),
                 border = null,
                 colors = FilterChipDefaults.filterChipColors(
-                    containerColor = Panel, labelColor = Color.White,
+                    containerColor = Panel, labelColor = Ink,
                     selectedContainerColor = Accent, selectedLabelColor = Night
                 )
             )
@@ -388,7 +391,7 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit, lowe
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(price(item.price.value), color = Accent, fontSize = if (largeText) 19.sp else 22.sp,
                 fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            Text(distance(item.km), color = Color.White.copy(alpha = 0.82f), fontSize = 11.sp)
+            Text(distance(item.km), color = Ink.copy(alpha = 0.82f), fontSize = 11.sp)
             Text(stringResource(R.string.directions), color = Accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
         }
     }
@@ -459,6 +462,8 @@ internal fun AboutScreen(onBack: () -> Unit) {
                         )
                         Spacer(Modifier.height(40.dp))
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel)) {
+                            DarkModeRow()
+                            HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = Muted.copy(alpha = 0.18f))
                             AboutLink(R.drawable.ic_language, stringResource(R.string.language),
                                 detail = language?.let { languageName(it) } ?: stringResource(R.string.system_default),
                                 external = false) { choosingLanguage = true }
@@ -482,6 +487,24 @@ internal fun AboutScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DarkModeRow() {
+    val context = LocalContext.current
+    Row(
+        Modifier.fillMaxWidth()
+            .toggleable(value = Appearance.dark, role = Role.Switch) { on ->
+                context.findActivity()?.let { Appearance.choose(it, on) }
+            }
+            .heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(painterResource(R.drawable.ic_theme), contentDescription = null, tint = Accent, modifier = Modifier.size(20.dp))
+        Text(stringResource(R.string.dark_mode), fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Switch(checked = Appearance.dark, onCheckedChange = null)
     }
 }
 

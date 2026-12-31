@@ -50,10 +50,10 @@ import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.sources.GeoJsonSource
 
-private const val STYLE_URL = "https://tiles.openfreemap.org/styles/dark"
+private val STYLE_URL get() = "https://tiles.openfreemap.org/styles/" + if (Appearance.dark) "dark" else "positron"
 // Used without a connection: markers are still drawn, on a plain dark background and without labels.
-private const val OFFLINE_STYLE =
-    """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"#0d1310"}}]}"""
+private val OFFLINE_STYLE get() =
+    """{"version":8,"sources":{},"layers":[{"id":"background","type":"background","paint":{"background-color":"${if (Appearance.dark) "#0d1310" else "#e8edea"}"}}]}"""
 
 /**
  * Compact map that stays in the home results flow. The full-screen map remains available
@@ -86,7 +86,7 @@ internal fun MapPreview(
                 ) {
                     Icon(painterResource(R.drawable.ic_fuel_station), contentDescription = null,
                         tint = Accent, modifier = Modifier.size(30.dp))
-                    Text(stringResource(R.string.map_nearby_title), color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.map_nearby_title), color = Ink, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(R.string.map_find_hint), color = Muted, fontSize = 12.sp)
                 }
             }
@@ -401,7 +401,7 @@ private fun addLayers(style: Style, labels: Boolean) {
         PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
         PropertyFactory.textSize(13f),
         PropertyFactory.textOffset(arrayOf(0f, -1.4f)),
-        PropertyFactory.textColor(Color.White.toArgb()),
+        PropertyFactory.textColor(Ink.toArgb()),
         PropertyFactory.textHaloColor(Night.toArgb()),
         PropertyFactory.textHaloWidth(2f)
     ))

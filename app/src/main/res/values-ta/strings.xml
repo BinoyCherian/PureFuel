@@ -160,4 +160,5 @@
     <string name="terms_gate_body">“ஏற்கிறேன்” என்பதைத் தட்டுவதன் மூலம், பயன்பாட்டு விதிமுறைகளை ஏற்று, தனியுரிமைக் கொள்கையை அறிந்துகொள்கிறீர்கள்.</string>
     <string name="terms_accept">ஏற்கிறேன்</string>
     <string name="terms_gate_point">விலைகள் தவறாகவோ பழையதாகவோ இருக்கலாம். பயணத்திற்கு முன் நிலையத்தில் சரிபார்க்கவும்.</string>
+    <string name="dark_mode">இருண்ட பயன்முறை</string>
 </resources>

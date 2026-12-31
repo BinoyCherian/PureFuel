@@ -158,4 +158,5 @@
     <string name="terms_gate_body">「同意する」をタップすると、利用規約に同意し、プライバシーポリシーを確認したことになります。</string>
     <string name="terms_accept">同意する</string>
     <string name="terms_gate_point">価格は誤っていたり古い場合があります。出発前にスタンドで確認してください。</string>
+    <string name="dark_mode">ダークモード</string>
 </resources>
