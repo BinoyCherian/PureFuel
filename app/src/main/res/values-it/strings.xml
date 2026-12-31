@@ -160,4 +160,5 @@
     <string name="terms_gate_body">Toccando «Accetto», accetti le condizioni d’uso e prendi visione dell’informativa sulla privacy.</string>
     <string name="terms_accept">Accetto</string>
     <string name="terms_gate_point">I prezzi possono essere errati o non aggiornati. Verifica con la stazione prima di partire.</string>
+    <string name="dark_mode">Modalità scura</string>
 </resources>

@@ -14,6 +14,7 @@ PureFuel is being built to help drivers in France quickly compare nearby fuel pr
 
 ## Features
 
+- Dark (default) or light appearance, switched under About
 - Nearby stations with official prices, sorted **Cheapest**, **Closest** or **Best value**, with your choice remembered
 - Search radius of 5, 10, 20 or 50 km
 - Several vehicle profiles, each with its own fuel; tap to switch

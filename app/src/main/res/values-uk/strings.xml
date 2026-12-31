@@ -164,4 +164,5 @@
     <string name="terms_gate_body">Натискаючи «Приймаю», ви погоджуєтеся з умовами користування та ознайомлені з політикою конфіденційності.</string>
     <string name="terms_accept">Приймаю</string>
     <string name="terms_gate_point">Ціни можуть бути хибними або застарілими. Перед поїздкою уточніть на АЗС.</string>
+    <string name="dark_mode">Темна тема</string>
 </resources>

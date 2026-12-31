@@ -158,4 +158,5 @@
     <string name="terms_gate_body">点按“我接受”，即表示您同意使用条款，并已知悉隐私政策。</string>
     <string name="terms_accept">我接受</string>
     <string name="terms_gate_point">价格可能有误或已过时。出发前请向加油站核实。</string>
+    <string name="dark_mode">深色模式</string>
 </resources>
