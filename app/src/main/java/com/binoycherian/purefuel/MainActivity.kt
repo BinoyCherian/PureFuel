@@ -145,7 +145,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme(
                 background = Night, surface = Panel, primary = Accent,
                 onBackground = Color(0xFFF2F7F4), onSurface = Color(0xFFF2F7F4)
-            ), typography = compactTypography) { App() }
+            ), typography = compactTypography) { TermsGate { App() } }
         }
     }
 
@@ -242,7 +242,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         // Location is never read while the app is out of sight.
-        if (!isChangingConfigurations) model.controller.pause()
+        // Before acceptance the model is not created, so that nothing is downloaded.
+        if (!isChangingConfigurations && Terms.accepted(this)) model.controller.pause()
         super.onStop()
     }
 

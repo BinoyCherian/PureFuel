@@ -159,4 +159,9 @@
     <string name="map_back_to_me">Назад до мене</string>
     <string name="language">Мова</string>
     <string name="system_default">Мова системи</string>
+    <string name="terms_of_use">Умови користування</string>
+    <string name="terms_gate_title">Умови та конфіденційність</string>
+    <string name="terms_gate_body">Натискаючи «Приймаю», ви погоджуєтеся з умовами користування та ознайомлені з політикою конфіденційності.</string>
+    <string name="terms_accept">Приймаю</string>
+    <string name="terms_gate_point">Ціни можуть бути хибними або застарілими. Перед поїздкою уточніть на АЗС.</string>
 </resources>

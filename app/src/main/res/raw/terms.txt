@@ -1,0 +1,22 @@
+Last updated: 30 December 2026
+
+## About PureFuel
+PureFuel is a free app published by Binoy Cherian that helps you compare fuel prices and plan stops in France. By using it you agree to these terms.
+
+## Where the information comes from
+Fuel prices come from French government open data (prix-carburants.gouv.fr, Licence Ouverte). Station names, maps, routes and charging points come from other public services. PureFuel is independent: it is not affiliated with or endorsed by the French government.
+
+## Check before you travel
+Prices, fuel availability, station details, distances, routes and estimates may be wrong, incomplete or out of date. Check with the station before you start a trip or make a detour. Do not rely on the app as your only source when running low on fuel or charge.
+
+## Safe driving
+Do not handle your phone while driving. Road signs, traffic law and road conditions always come first.
+
+## Liability
+The app is provided free of charge, without any guarantee that it is accurate or always available. To the extent permitted by law, the publisher is not liable for losses caused by relying on the information shown. Nothing in these terms removes or limits rights you have under consumer law, or liability that cannot legally be excluded.
+
+## Your data
+Your acceptance of these terms is saved only on this phone and is not sent to anyone. See the privacy policy for how the app handles information.
+
+## Changes, law and contact
+If these terms change in an important way, the app asks you to accept them again. French law applies, without removing any protection given by the law of the country where you live. Contact: binoy.cherian.pro@gmail.com

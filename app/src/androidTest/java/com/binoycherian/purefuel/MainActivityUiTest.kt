@@ -31,6 +31,7 @@ class MainActivityUiTest {
     val clearSavedVehicles = object : ExternalResource() {
         override fun before() {
             context.getSharedPreferences("purefuel", Context.MODE_PRIVATE).edit().clear().commit()
+            Terms.accept(context)
         }
     }
 

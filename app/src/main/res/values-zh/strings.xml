@@ -153,4 +153,9 @@
     <string name="map_back_to_me">回到我的位置</string>
     <string name="language">语言</string>
     <string name="system_default">跟随系统</string>
+    <string name="terms_of_use">使用条款</string>
+    <string name="terms_gate_title">使用条款与隐私</string>
+    <string name="terms_gate_body">点按“我接受”，即表示您同意使用条款，并已知悉隐私政策。</string>
+    <string name="terms_accept">我接受</string>
+    <string name="terms_gate_point">价格可能有误或已过时。出发前请向加油站核实。</string>
 </resources>
