@@ -166,7 +166,8 @@ internal fun normalizeFuel(raw: String): String = when (raw.trim().lowercase()) 
 
 internal fun nearbyStations(
     stations: List<Station>, lat: Double, lon: Double, fuel: String,
-    radiusKm: Int, sortBy: SortBy, consumption: Double? = null, fillLitres: Double? = null
+    radiusKm: Int, sortBy: SortBy, consumption: Double? = null, fillLitres: Double? = null,
+    now: LocalDateTime = franceNow()
 ): List<NearbyStation> {
     val inRange = stations.mapNotNull { station ->
         val price = station.prices.firstOrNull { it.fuel == fuel }
@@ -178,11 +179,13 @@ internal fun nearbyStations(
         else price.value * (fillLitres + 2 * km * consumption / 100)
         NearbyStation(station, price, km, cost)
     }
+    // An old price may be wrong, so by price or cost it comes after every recent one.
+    val recentFirst = compareBy<NearbyStation> { isOld(it.price.updated, now) }
     val order = when (sortBy) {
-        SortBy.PRICE -> compareBy<NearbyStation>({ it.price.value }, { it.km })
+        SortBy.PRICE -> recentFirst.thenBy { it.price.value }.thenBy { it.km }
         SortBy.DISTANCE -> compareBy<NearbyStation>({ it.km }, { it.price.value })
         // Without the vehicle's figures there is no cost, so this is the price order.
-        SortBy.COST -> compareBy<NearbyStation>({ it.cost ?: it.price.value }, { it.km })
+        SortBy.COST -> recentFirst.thenBy { it.cost ?: it.price.value }.thenBy { it.km }
     }
     // Every match, so that summaries are right; the list itself shows only the first ones.
     return inRange.sortedWith(order)
@@ -226,6 +229,15 @@ internal fun formatUpdated(updated: String): String =
 /** Whole days since the price was declared, or null when the date cannot be read. */
 internal fun priceAgeDays(updated: String, now: LocalDateTime): Long? =
     priceTime(updated)?.let { ChronoUnit.DAYS.between(it, now) }
+
+internal fun isOld(updated: String, now: LocalDateTime) = (priceAgeDays(updated, now) ?: 0L) > OLD_PRICE_DAYS
+
+/** The stations to mark "Lowest price": old prices count only when there is no recent one. */
+internal fun lowestPriceIds(items: List<NearbyStation>, now: LocalDateTime = franceNow()): Set<String> {
+    val counted = items.filterNot { isOld(it.price.updated, now) }.ifEmpty { items }
+    val lowest = counted.minOfOrNull { it.price.value } ?: return emptySet()
+    return counted.filter { it.price.value == lowest }.map { it.station.id }.toSet()
+}
 
 /** A `geo:` link. Coordinates are never written in scientific notation. */
 internal fun mapUri(station: Station): String {

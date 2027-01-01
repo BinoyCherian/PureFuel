@@ -57,7 +57,7 @@ internal fun planFuelStops(
     candidates: List<AlongStation>, totalKm: Double, tankLitres: Double, consumption: Double, startShare: Double,
     now: LocalDateTime
 ): TripPlan<AlongStation> {
-    fun old(at: AlongStation) = (priceAgeDays(at.price.updated, now) ?: 0L) > OLD_PRICE_DAYS
+    fun old(at: AlongStation) = isOld(at.price.updated, now)
     fun plan(from: List<AlongStation>, prefer: Comparator<AlongStation>) =
         planStops(from, totalKm, tankLitres, consumption, startShare, prefer)
     val recent = plan(candidates.filterNot(::old), cheapestFirst)

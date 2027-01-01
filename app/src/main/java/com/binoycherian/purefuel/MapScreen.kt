@@ -171,7 +171,7 @@ internal fun MapScreen(
                     if (electric) Text(stringResource(R.string.map_electric), fontSize = 15.sp)
                     else if (selected == null) Text(stringResource(R.string.tap_marker), fontSize = 15.sp)
                     else {
-                        val lowest = area != null && selected.price.value == shown.first().price.value
+                        val lowest = area != null && selected.station.id in lowestPriceIds(shown)
                         StationCard(selected, onDirections, lowest = lowest)
                     }
                     Attribution()
