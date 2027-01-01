@@ -132,6 +132,19 @@ class StationsTest {
         assertEquals(listOf("near", "cheap"), ids(SortBy.DISTANCE))
     }
 
+    @Test fun oldPricesNeverRankAsCheapest() {
+        val stations = parse(
+            station("recent", price = "1.800"),
+            station("old", price = "1.500").replace("2026-12-28 08:00:00", "2026-12-01 08:00:00")
+        )
+        val now = LocalDateTime.of(2026, 12, 28, 12, 0)
+        val found = nearbyStations(stations, 48.85, 2.35, "Gazole", 10, SortBy.PRICE, now = now)
+        assertEquals(listOf("recent", "old"), found.map { it.station.id })
+        assertEquals(setOf("recent"), lowestPriceIds(found, now))
+        // With nothing recent, the cheapest old price is still marked.
+        assertEquals(setOf("old"), lowestPriceIds(found.drop(1), now))
+    }
+
     @Test fun futureClosureAndShortageAreIgnored() {
         val station = parse(station("1",
             """<fermeture type="T" debut="2027-01-01T00:00:00" fin=""/>

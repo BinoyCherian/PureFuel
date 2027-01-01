@@ -259,10 +259,10 @@ internal fun HomeScreen(
                 Text(stringResource(R.string.none_in_radius, vehicle.fuel, radiusKm), color = Muted, fontSize = 13.sp)
             }
         } else {
-            val lowest = nearby.minOf { it.price.value }
+            val lowest = lowestPriceIds(nearby)
             // A repeated ID would crash the list.
             items(nearby.distinctBy { it.station.id }.take(LIST_LIMIT), key = { "station-${it.station.id}" }) { station ->
-                StationCard(station, onOpenMap, lowest = station.price.value == lowest, compact = compact)
+                StationCard(station, onOpenMap, lowest = station.station.id in lowest, compact = compact)
             }
             if (nearby.size > LIST_LIMIT) {
                 item(key = "results-limit") {
