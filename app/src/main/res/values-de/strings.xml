@@ -161,4 +161,7 @@
     <string name="terms_accept">Ich stimme zu</string>
     <string name="terms_gate_point">Preise können falsch oder veraltet sein. Frage vor der Fahrt bei der Tankstelle nach.</string>
     <string name="dark_mode">Dunkelmodus</string>
+    <string name="place_search_title">Ort suchen</string>
+    <string name="place_search_hint">Stadt, Adresse oder Postleitzahl</string>
+    <string name="place_search_privacy">Deine Suche wird an IGN gesendet, den öffentlichen französischen Kartendienst.</string>
 </resources>

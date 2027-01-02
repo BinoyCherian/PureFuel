@@ -161,4 +161,7 @@
     <string name="terms_accept">Accetto</string>
     <string name="terms_gate_point">I prezzi possono essere errati o non aggiornati. Verifica con la stazione prima di partire.</string>
     <string name="dark_mode">Modalità scura</string>
+    <string name="place_search_title">Cerca un luogo</string>
+    <string name="place_search_hint">Città, indirizzo o CAP</string>
+    <string name="place_search_privacy">La ricerca viene inviata a IGN, il servizio cartografico pubblico francese.</string>
 </resources>

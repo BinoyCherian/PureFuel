@@ -90,7 +90,7 @@ private fun TripForm(
         levels.forEach { (share, label) ->
             FilterChip(
                 selected = state.startShare == share, onClick = { trip.startWith(share) },
-                label = { Text(stringResource(label)) }, border = null,
+                label = { Text(stringResource(label)) }, border = LightBorder,
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = Panel, selectedContainerColor = Accent, selectedLabelColor = Night
                 )
@@ -103,7 +103,7 @@ private fun TripForm(
             listOf(false to R.string.trip_any_station, true to R.string.trip_motorway_only).forEach { (only, label) ->
                 FilterChip(
                     selected = state.motorwayOnly == only, onClick = { trip.onlyMotorway(only) },
-                    label = { Text(stringResource(label)) }, border = null,
+                    label = { Text(stringResource(label)) }, border = LightBorder,
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = Panel, selectedContainerColor = Accent, selectedLabelColor = Night
                     )

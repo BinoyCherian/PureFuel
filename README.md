@@ -26,6 +26,7 @@ PureFuel is being built to help drivers in France quickly compare nearby fuel pr
 - Portrait and landscape layouts
 - 15 languages (English, French, Spanish, German, Italian, Dutch, Portuguese, Polish, Romanian, Ukrainian, Chinese, Japanese, Hindi, Malayalam, Tamil); follows the phone's language
 - Trip planner: enter a destination and your fuel level to see the route and where to refill, within 2 km of the road (search and routing by IGN's Géoplateforme).
+- Search a place: see the cheapest stations around any town or address in France (search by IGN's Géoplateforme).
 - Electric vehicles in the trip planner: fast-charger stops from the national IRVE data, charging to 80 %, with estimated times.
 
 ## Build

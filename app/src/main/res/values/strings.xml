@@ -161,4 +161,7 @@
     <string name="terms_accept">I accept</string>
     <string name="terms_gate_point">Prices can be wrong or out of date. Check with the station before your trip.</string>
     <string name="dark_mode">Dark mode</string>
+    <string name="place_search_title">Search a place</string>
+    <string name="place_search_hint">City, address or postcode</string>
+    <string name="place_search_privacy">Your search is sent to IGN, the French public map service.</string>
 </resources>

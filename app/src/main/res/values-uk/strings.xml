@@ -165,4 +165,7 @@
     <string name="terms_accept">Приймаю</string>
     <string name="terms_gate_point">Ціни можуть бути хибними або застарілими. Перед поїздкою уточніть на АЗС.</string>
     <string name="dark_mode">Темна тема</string>
+    <string name="place_search_title">Знайти місце</string>
+    <string name="place_search_hint">Місто, адреса або індекс</string>
+    <string name="place_search_privacy">Ваш запит надсилається до IGN, французької державної картографічної служби.</string>
 </resources>

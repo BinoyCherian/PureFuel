@@ -159,4 +159,7 @@
     <string name="terms_accept">同意する</string>
     <string name="terms_gate_point">価格は誤っていたり古い場合があります。出発前にスタンドで確認してください。</string>
     <string name="dark_mode">ダークモード</string>
+    <string name="place_search_title">場所を検索</string>
+    <string name="place_search_hint">市区町村、住所、郵便番号</string>
+    <string name="place_search_privacy">検索内容はフランスの公共地図サービス IGN に送信されます。</string>
 </resources>

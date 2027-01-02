@@ -161,4 +161,7 @@
     <string name="terms_accept">मैं स्वीकार करता/करती हूँ</string>
     <string name="terms_gate_point">कीमतें गलत या पुरानी हो सकती हैं। यात्रा से पहले स्टेशन से जाँच लें।</string>
     <string name="dark_mode">डार्क मोड</string>
+    <string name="place_search_title">कोई जगह खोजें</string>
+    <string name="place_search_hint">शहर, पता या पिन कोड</string>
+    <string name="place_search_privacy">आपकी खोज फ़्रांस की सार्वजनिक मानचित्र सेवा IGN को भेजी जाती है।</string>
 </resources>

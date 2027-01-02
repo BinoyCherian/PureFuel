@@ -163,4 +163,7 @@
     <string name="terms_accept">Accept</string>
     <string name="terms_gate_point">Prețurile pot fi greșite sau vechi. Verifică la stație înainte de drum.</string>
     <string name="dark_mode">Mod întunecat</string>
+    <string name="place_search_title">Caută un loc</string>
+    <string name="place_search_hint">Oraș, adresă sau cod poștal</string>
+    <string name="place_search_privacy">Căutarea ta este trimisă către IGN, serviciul public francez de hărți.</string>
 </resources>

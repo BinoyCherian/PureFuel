@@ -161,4 +161,7 @@
     <string name="terms_accept">Ik ga akkoord</string>
     <string name="terms_gate_point">Prijzen kunnen onjuist of verouderd zijn. Controleer bij het station voor je vertrekt.</string>
     <string name="dark_mode">Donkere modus</string>
+    <string name="place_search_title">Een plaats zoeken</string>
+    <string name="place_search_hint">Stad, adres of postcode</string>
+    <string name="place_search_privacy">Je zoekopdracht wordt naar IGN gestuurd, de Franse openbare kaartdienst.</string>
 </resources>
