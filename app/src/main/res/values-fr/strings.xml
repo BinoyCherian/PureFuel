@@ -161,4 +161,7 @@
     <string name="terms_accept">J’accepte</string>
     <string name="terms_gate_point">Les prix peuvent être faux ou périmés. Vérifiez auprès de la station avant de partir.</string>
     <string name="dark_mode">Mode sombre</string>
+    <string name="place_search_title">Chercher un lieu</string>
+    <string name="place_search_hint">Ville, adresse ou code postal</string>
+    <string name="place_search_privacy">Votre recherche est envoyée à l\'IGN, le service public français de cartographie.</string>
 </resources>

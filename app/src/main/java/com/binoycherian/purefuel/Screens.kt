@@ -67,7 +67,7 @@ private const val LIST_LIMIT = 30
 
 private val fuelTypes = listOf("Gazole", "SP95-E10", "SP98", "SP95", "E85", "GPLc", ELECTRIC)
 private val vehicleTypes = listOf("Car", "Motorcycle", "Van", "Truck", "Camper")
-private val radiusChoices = listOf(5, 10, 20, 50)
+internal val radiusChoices = listOf(5, 10, 20, 50)
 
 /** Vehicle types are saved in English; only their names on screen are translated. */
 @Composable
@@ -101,7 +101,8 @@ internal fun HomeScreen(
     onSelect: (Int) -> Unit, onAddVehicle: () -> Unit, onEditVehicle: () -> Unit, onRemoveVehicle: () -> Unit,
     onSort: (SortBy) -> Unit, onRadius: (Int) -> Unit, onRefresh: () -> Unit, onFixProblem: () -> Unit,
     onShowMap: () -> Unit, onOpenMap: (Station) -> Unit, onOpenAbout: () -> Unit,
-    listState: LazyListState = rememberLazyListState(), onPlanTrip: () -> Unit = {}
+    listState: LazyListState = rememberLazyListState(), onPlanTrip: () -> Unit = {},
+    onSearchPlace: () -> Unit = {}
 ) {
     val vehicle = vehicles.getOrNull(selected) ?: vehicles.first()
     @Composable
@@ -169,6 +170,12 @@ internal fun HomeScreen(
                     }
                 }
             }
+            OutlinedButton(
+                onClick = onSearchPlace,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = Panel, contentColor = Accent)
+            ) { Text(stringResource(R.string.place_search_title), fontWeight = FontWeight.SemiBold, fontSize = 12.sp) }
         }
     }
 
@@ -348,7 +355,7 @@ internal fun HomeScreen(
 }
 
 @Composable
-private fun Chips(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun Chips(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         labels.forEachIndexed { index, label ->
             FilterChip(

@@ -31,7 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import java.util.concurrent.Executors
 
-internal enum class Page { HOME, MAP, ABOUT, TRIP }
+internal enum class Page { HOME, MAP, ABOUT, TRIP, PLACE }
 
 // The default 24 sp line height spreads out the small text on the cards.
 private val compactTypography = Typography().let {
@@ -69,6 +69,8 @@ internal class PureFuelModel(application: Application) : AndroidViewModel(applic
         get() = radiusState.intValue
         set(value) { radiusState.intValue = value; preferences.edit().putInt("radius", value).apply() }
     var page by mutableStateOf(Page.HOME)
+    /** The place whose stations are shown; null while one is being typed. */
+    var searchedPlace by mutableStateOf<GeoPlace?>(null)
 
     val controller = SearchController(
         LocationFinder(application.getSystemService(Context.LOCATION_SERVICE) as LocationManager),
@@ -192,6 +194,14 @@ class MainActivity : ComponentActivity() {
                     onFixProblem = { openSettings(search.problem) }, onBack = { model.page = Page.HOME }, onLocate = { requestSearch() },
                     onEditVehicle = { editing = true }, onDirections = { openMap(it) }
                 )
+                Page.PLACE -> PlaceScreen(
+                    place = model.searchedPlace, saved = model.trip.places, vehicle = vehicle,
+                    stations = search.stations, radiusKm = model.radiusKm,
+                    onRadius = { model.radiusKm = it },
+                    onChoose = { model.trip.remember(it); model.searchedPlace = it },
+                    onChange = { model.searchedPlace = null },
+                    onBack = { model.page = Page.HOME }, onDirections = { openMap(it) }
+                )
                 Page.MAP -> MapScreen(
                     here = here, items = nearby, fuel = vehicle.fuel,
                     onBack = { model.page = Page.HOME }, onDirections = { openMap(it) },
@@ -222,7 +232,8 @@ class MainActivity : ComponentActivity() {
                     onOpenMap = { openMap(it) },
                     onOpenAbout = { model.page = Page.ABOUT },
                     listState = listState,
-                    onPlanTrip = { model.page = Page.TRIP }
+                    onPlanTrip = { model.page = Page.TRIP },
+                    onSearchPlace = { model.searchedPlace = null; model.page = Page.PLACE }
                 )
             }
         }

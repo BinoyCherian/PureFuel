@@ -208,6 +208,11 @@ internal class TripModel(
         closeSearch()
     }
 
+    /** Keeps a place looked up outside the trip planner among the recent ones. */
+    fun remember(place: GeoPlace) {
+        if (place != places.home && place != places.work) keepPlaces(places.used(place))
+    }
+
     fun clearRecent() = keepPlaces(places.copy(recent = emptyList()))
 
     fun choose(place: GeoPlace) {

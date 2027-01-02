@@ -159,4 +159,7 @@
     <string name="terms_accept">我接受</string>
     <string name="terms_gate_point">价格可能有误或已过时。出发前请向加油站核实。</string>
     <string name="dark_mode">深色模式</string>
+    <string name="place_search_title">搜索地点</string>
+    <string name="place_search_hint">城市、地址或邮编</string>
+    <string name="place_search_privacy">您的搜索内容会发送给法国公共地图服务 IGN。</string>
 </resources>

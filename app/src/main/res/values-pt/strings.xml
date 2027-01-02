@@ -161,4 +161,7 @@
     <string name="terms_accept">Aceito</string>
     <string name="terms_gate_point">Os preços podem estar errados ou desatualizados. Confirme com o posto antes de partir.</string>
     <string name="dark_mode">Modo escuro</string>
+    <string name="place_search_title">Procurar um local</string>
+    <string name="place_search_hint">Cidade, morada ou código postal</string>
+    <string name="place_search_privacy">A sua pesquisa é enviada ao IGN, o serviço público de mapas francês.</string>
 </resources>

@@ -165,4 +165,7 @@
     <string name="terms_accept">Akceptuję</string>
     <string name="terms_gate_point">Ceny mogą być błędne lub nieaktualne. Przed podróżą sprawdź je na stacji.</string>
     <string name="dark_mode">Tryb ciemny</string>
+    <string name="place_search_title">Szukaj miejsca</string>
+    <string name="place_search_hint">Miasto, adres lub kod pocztowy</string>
+    <string name="place_search_privacy">Wyszukiwane hasło jest wysyłane do IGN, francuskiej publicznej usługi map.</string>
 </resources>

@@ -161,4 +161,7 @@
     <string name="terms_accept">ഞാൻ അംഗീകരിക്കുന്നു</string>
     <string name="terms_gate_point">വിലകൾ തെറ്റോ പഴയതോ ആകാം. യാത്രയ്ക്ക് മുമ്പ് സ്റ്റേഷനിൽ ഉറപ്പാക്കുക.</string>
     <string name="dark_mode">ഡാർക്ക് മോഡ്</string>
+    <string name="place_search_title">ഒരു സ്ഥലം തിരയുക</string>
+    <string name="place_search_hint">നഗരം, വിലാസം അല്ലെങ്കിൽ പിൻകോഡ്</string>
+    <string name="place_search_privacy">നിങ്ങളുടെ തിരയൽ ഫ്രഞ്ച് പൊതു മാപ്പ് സേവനമായ IGN-ലേക്ക് അയയ്ക്കുന്നു.</string>
 </resources>
