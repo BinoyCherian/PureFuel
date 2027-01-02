@@ -94,12 +94,14 @@ internal fun MapPreview(
                 onClick = onPlanTrip,
                 modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                border = LightBorder,
                 colors = ButtonDefaults.filledTonalButtonColors(containerColor = Night.copy(alpha = 0.85f), contentColor = Accent)
             ) { Text(stringResource(R.string.trip_title), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
             FilledTonalButton(
                 onClick = onExpand,
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                border = LightBorder,
                 colors = ButtonDefaults.filledTonalButtonColors(containerColor = Night.copy(alpha = 0.85f), contentColor = Accent)
             ) { Text(stringResource(R.string.map_expand), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
         }

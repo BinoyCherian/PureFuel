@@ -3,6 +3,7 @@ package com.binoycherian.purefuel
 import androidx.compose.foundation.selection.toggleable
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -46,14 +49,19 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Text on [Night] and [Panel]. */
 internal val Ink get() = if (Appearance.dark) Color.White else Color(0xFF101814)
-internal val Night get() = if (Appearance.dark) Color(0xFF080C0A) else Color(0xFFF3F6F4)
+internal val Night get() = if (Appearance.dark) Color(0xFF080C0A) else Color(0xFFE9EEEB)
 internal val Panel get() = if (Appearance.dark) Color(0xFF121A16) else Color(0xFFFFFFFF)
 internal val Accent get() = if (Appearance.dark) Color(0xFFFFD23F) else Color(0xFF7A5900)
 internal val Muted get() = if (Appearance.dark) Color(0xFF91A198) else Color(0xFF4F5E56)
 internal val Amber get() = if (Appearance.dark) Color(0xFFFF8A4C) else Color(0xFFA8430F)
+
+/** Light cards and chips are nearly the same shade as what is behind them, so they get an edge. */
+private val LightOutline = Color(0xFF718078)
+internal val LightBorder get() = if (Appearance.dark) null else BorderStroke(1.dp, LightOutline)
 
 private const val LIST_LIMIT = 30
 
@@ -114,6 +122,7 @@ internal fun HomeScreen(
                 onClick = onAddVehicle,
                 shape = RoundedCornerShape(14.dp),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                border = LightBorder,
                 colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Accent)
             ) { Text(stringResource(R.string.add_vehicle_button), fontWeight = FontWeight.SemiBold) }
         }
@@ -125,32 +134,37 @@ internal fun HomeScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.home_vehicle_label), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = onEditVehicle, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                    Text(stringResource(R.string.edit), color = Accent, fontSize = 12.sp)
-                }
                 if (vehicles.size > 1) TextButton(onClick = onRemoveVehicle, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
                     Text(stringResource(R.string.remove), color = Muted, fontSize = 12.sp)
                 }
             }
+            // The selected card carries Edit, so it must not start off the side.
+            val scroll = rememberScrollState()
+            var selectedLeft by remember { mutableIntStateOf(0) }
+            LaunchedEffect(selected, selectedLeft) { scroll.animateScrollTo(selectedLeft) }
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth().horizontalScroll(scroll),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 vehicles.forEachIndexed { index, item ->
                     val active = index == selected
                     Surface(
+                        modifier = Modifier.onPlaced { if (active) selectedLeft = it.positionInParent().x.roundToInt() },
                         onClick = { onSelect(index) },
                         shape = RoundedCornerShape(14.dp),
                         color = if (active) Accent.copy(alpha = 0.13f) else Panel,
-                        border = androidx.compose.foundation.BorderStroke(
-                            if (active) 1.5.dp else 1.dp,
-                            if (active) Accent else Muted.copy(alpha = 0.22f)
-                        )
+                        border = if (active) BorderStroke(1.5.dp, Accent)
+                            else LightBorder ?: BorderStroke(1.dp, Muted.copy(alpha = 0.22f))
                     ) {
-                        Column(Modifier.widthIn(min = 116.dp).padding(horizontal = 13.dp, vertical = 9.dp)) {
-                            Text(item.name, color = if (active) Accent else Ink,
-                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            Text("${typeName(item.type)} · ${fuelName(item.fuel)}", color = Muted, fontSize = 10.sp, maxLines = 1)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.widthIn(min = 116.dp).padding(horizontal = 13.dp, vertical = 9.dp)) {
+                                Text(item.name, color = if (active) Accent else Ink,
+                                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text("${typeName(item.type)} · ${fuelName(item.fuel)}", color = Muted, fontSize = 10.sp, maxLines = 1)
+                            }
+                            if (active) TextButton(onClick = onEditVehicle, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                                Text(stringResource(R.string.edit), color = Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }
@@ -342,7 +356,7 @@ private fun Chips(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) 
                 onClick = { onSelect(index) },
                 label = { Text(label) },
                 shape = RoundedCornerShape(24.dp),
-                border = null,
+                border = LightBorder,
                 colors = FilterChipDefaults.filterChipColors(
                     containerColor = Panel, labelColor = Ink,
                     selectedContainerColor = Accent, selectedLabelColor = Night
@@ -364,7 +378,8 @@ internal fun StationCard(item: NearbyStation, onOpenMap: (Station) -> Unit, lowe
 
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel)
-            .border(1.5.dp, if (lowest) Accent else Color.Transparent, RoundedCornerShape(18.dp))
+            .border(1.5.dp, if (lowest) Accent else if (Appearance.dark) Color.Transparent else LightOutline,
+                RoundedCornerShape(18.dp))
             .clickable(onClickLabel = stringResource(R.string.get_directions), role = Role.Button) { onOpenMap(station) }
             .padding(if (compact) 11.dp else 14.dp),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
@@ -541,7 +556,7 @@ private val presets = listOf(
 @Composable
 private fun Chip(selected: Boolean, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     FilterChip(
-        selected = selected, onClick = onClick, label = { Text(label) }, modifier = modifier, border = null,
+        selected = selected, onClick = onClick, label = { Text(label) }, modifier = modifier, border = LightBorder,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = Night, selectedContainerColor = Accent, selectedLabelColor = Night
         )
