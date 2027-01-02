@@ -135,6 +135,10 @@ internal fun HomeScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.home_vehicle_label), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Spacer(Modifier.weight(1f))
+                // Shares this row, because another one would leave short screens no room for the station list.
+                TextButton(onClick = onSearchPlace, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                    Text(stringResource(R.string.place_search_title), color = Accent, fontSize = 12.sp, maxLines = 1)
+                }
                 if (vehicles.size > 1) TextButton(onClick = onRemoveVehicle, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
                     Text(stringResource(R.string.remove), color = Muted, fontSize = 12.sp)
                 }
@@ -170,12 +174,6 @@ internal fun HomeScreen(
                     }
                 }
             }
-            OutlinedButton(
-                onClick = onSearchPlace,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = Panel, contentColor = Accent)
-            ) { Text(stringResource(R.string.place_search_title), fontWeight = FontWeight.SemiBold, fontSize = 12.sp) }
         }
     }
 
